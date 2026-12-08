@@ -1,0 +1,5 @@
+- [x] Verificar el radio de 105 m en las cuatro mallas de colisión.
+- [x] Verificar el agua y el paso principal hasta el poblado en Play.
+- [x] Revisar captura del valle.
+- [ ] Validar en visor físico.
+- [x] Compilar Windows.

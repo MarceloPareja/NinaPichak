@@ -1,0 +1,7 @@
+.cache/
+unity/Library/
+unity/Logs/
+unity/Temp/
+unity/UserSettings/
+unity/*.log
+Builds/

@@ -1,0 +1,5 @@
+- [x] Ampliar, desplazar, girar y recuperar el encuadre por controles de escritorio.
+- [x] Mostrar fichas en escritorio y en la botonera de VR.
+- [x] Probar en Play la selección por rayo, el acceso a cuatro niveles y la altura mínima del atlas en zoom máximo.
+- [ ] Probar la ficha y el zoom con visor físico.
+- [x] Compilar y copiar el ejecutable de Windows.

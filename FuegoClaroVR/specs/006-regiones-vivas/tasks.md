@@ -1,0 +1,4 @@
+- [x] Verificar en Play los cuatro sectores, el pajonal y la restauración del cielo.
+- [x] Revisar la captura del nivel Sierra.
+- [ ] Verificar rendimiento en visor físico.
+- [x] Compilar Windows.

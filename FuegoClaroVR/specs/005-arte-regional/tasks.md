@@ -1,0 +1,3 @@
+- [x] Inspeccionar Mapa.blend y recrear los detalles con geometría procedural.
+- [x] Generar cuatro regiones en Play y revisar la captura del refugio.
+- [ ] Comprobar rendimiento en visor físico.

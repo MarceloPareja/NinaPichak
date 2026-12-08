@@ -1,0 +1,6 @@
+- [x] Generar la sala y sus recursos en Unity.
+- [x] Validar en Play 355 detecciones y 73 registros al filtrar MODIS.
+- [x] Seleccionar por rayo una detección VIIRS de Loja y verificar la ficha.
+- [x] Configurar OpenXR para Windows.
+- [ ] Validar confort, seguimiento y controles con visor físico.
+- [x] Compilar Windows x64 mediante MCP. Unity informó Success.

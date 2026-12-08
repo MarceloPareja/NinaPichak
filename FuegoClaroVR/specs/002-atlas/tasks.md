@@ -1,0 +1,8 @@
+- [x] Importar y validar relieve terrestre para continente e islas.
+- [x] Mostrar secciones con hasta 18 observaciones por página y ficha por selección.
+- [x] Consultar las cuatro capas temporales del modelo.
+- [x] Comprobar en Play una ficha VIIRS de Imbabura y el cambio de horizonte.
+- [x] Generar Costa, Sierra, Oriente e Insular por MCP y medir el radio máximo de los vértices del suelo en las cuatro mallas. Resultado 1.000,0 m por región.
+- [x] Comprobar que el centro y un punto a 15 m tienen la misma altura y quedan sobre suelo seco.
+- [ ] Probar en un visor físico el rendimiento y la comodidad del movimiento.
+- [x] Compilar Windows x64 y capturar las vistas de las cuatro regiones desde la cámara del jugador.

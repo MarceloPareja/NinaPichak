@@ -1,0 +1,4 @@
+# Decisiones
+Los límites provinciales de FuegoClaro recortan los datos de elevación Terrarium de Mapzen. La malla del atlas se muestrea cada 0,03 grados. La escala vertical se exagera para leer las montañas. Galápagos ocupa un recuadro desplazado. Las cuatro regiones comparten la misma proyección para marcadores, terrenos y selección.
+El archivo local retiene hasta 1.500 observaciones recientes por región. La actualización explícita solicita hasta 355 por sección. Los pronósticos proceden de las capas de susceptibilidad de FuegoClaro y pueden renovarse desde su API. El panel indica la fecha de emisión.
+El entrenamiento construye sólo la región activa, con recorte circular y una malla física independiente de vegetación y agua. La semilla se conserva al salir y volver durante la sesión. La siguiente iteración añadirá las herramientas de zanja y extinción.

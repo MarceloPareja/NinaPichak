@@ -1,0 +1,2 @@
+# Atlas topográfico y terrenos de práctica
+La mesa presenta Ecuador continental y Galápagos con elevación real, una vista ampliable y una sección por región. El usuario puede consultar focos por sensor y página, seleccionar fichas y examinar la susceptibilidad en cuatro horizontes. Cada región permite entrar a un terreno de entrenamiento representativo generado por semilla, con un radio jugable de 1.000 metros y una parcela llana de 40 metros de radio en el centro.

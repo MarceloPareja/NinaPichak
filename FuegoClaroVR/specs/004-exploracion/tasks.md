@@ -1,0 +1,4 @@
+- [x] Probar que el atlas arranca sin panel y que el botón físico abre la consulta.
+- [x] Probar la capa de riesgo y el movimiento en las cuatro regiones.
+- [ ] Probar los controles y el recorrido con visor físico.
+- [x] Compilar Windows y revisar las capturas de la sala y del sendero.

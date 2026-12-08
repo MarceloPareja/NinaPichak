@@ -1,0 +1,5 @@
+- [x] Validar el empaquetado de 6.004 recortes.
+- [x] Entrar mediante la ficha en tres puntos de Loja y un foco costero de Galápagos, y verificar diferencias de elevación, semilla y desnivel.
+- [x] Probar las cuatro referencias de región.
+- [ ] Validar en visor físico.
+- [x] Compilar Windows.

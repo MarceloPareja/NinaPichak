@@ -1,0 +1,41 @@
+Shader "FuegoClaro/PlanoFuegoVR"
+{
+    Properties {
+        _BaseMap("Mapa",2D)="white" {}
+        _Frente("Incendio",2D)="black" {}
+        _HayFrente("Incendio activo",Float)=0
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
+        Pass
+        {
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_Frente);SAMPLER(sampler_Frente);
+            float _HayFrente;
+            struct App { float4 pos:POSITION; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Out { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
+            Out vert(App a)
+            {
+                Out o;
+                UNITY_SETUP_INSTANCE_ID(a);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                o.pos=TransformObjectToHClip(a.pos.xyz);o.uv=a.uv;
+                return o;
+            }
+            half4 frag(Out i):SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                half3 terreno=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb;
+                half4 frente=SAMPLE_TEXTURE2D(_Frente,sampler_Frente,i.uv);
+                return half4(lerp(terreno,frente.rgb,_HayFrente*frente.a),1);
+            }
+            ENDHLSL
+        }
+    }
+}
