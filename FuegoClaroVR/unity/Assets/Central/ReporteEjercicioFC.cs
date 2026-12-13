@@ -53,7 +53,6 @@ public partial class GuardiaFC
     bool varianteTrasInforme;
     Transform panelInformeVR;
     TextMesh tituloInformeVR,datosInformeVR,pieInformeVR;
-    GUIStyle guiaHerramientaGUI;
 
     void IniciarEjercicio()
     {
@@ -64,12 +63,19 @@ public partial class GuardiaFC
         previoRescateVR=false;estadoRescate="";
         if(panelInformeVR)panelInformeVR.gameObject.SetActive(false);
         IniciarHerramientas();
+        IniciarCondiciones();
+        IniciarInterfazOperativa();
     }
 
     void ActualizarEjercicio(float delta)
     {
         if(!habitat||informeEjercicio!=null)return;
         registroEjercicio.Avanzar(delta);
+        if(misionGuiada!=null)
+        {
+            ActualizarMisionGuiada();
+            return;
+        }
         if(habitat.PuedeIntervenir&&habitat.SectoresArdiendo==0&&habitat.AnimalesRescatados==habitat.AnimalesTotales)
         {
             tiempoSinFuego+=delta;
@@ -84,8 +90,13 @@ public partial class GuardiaFC
         varianteTrasInforme=otraVariante;
         string zona=nombres[habitat.region]+" · "+habitat.NombreVariante;
         informeEjercicio=new ResultadoEjercicioFC(zona,registroEjercicio,habitat);
+        informeMision=misionGuiada==null?null:
+            new ResultadoMisionGuiadaFC(misionGuiada,EtiquetaRegion(habitat.region),informeEjercicio,retiradaMedica,habitat.SolicitudAerea,tieneMascara);
+        scrollInforme=Vector2.zero;
         OcultarHerramientas();
+        OcultarInterfazOperativa();
         OcultarBrazosRescate();
+        OcultarGuiaMision();
         if(planoVR)planoVR.SetActive(false);
         Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
     }
@@ -93,7 +104,9 @@ public partial class GuardiaFC
     void DespedirEjercicio()
     {
         OcultarHerramientas();
+        OcultarInterfazOperativa();
         OcultarBrazosRescate();
+        PrepararMisionGuiada(false);
         informeEjercicio=null;registroEjercicio=null;
         if(panelInformeVR)panelInformeVR.gameObject.SetActive(false);
     }
@@ -101,6 +114,12 @@ public partial class GuardiaFC
     void RepetirEjercicio(bool variante)
     {
         if(!habitat||relieveDelTerreno==null)return;
+        if(misionGuiada!=null)
+        {
+            varianteTerreno=0;
+            ConstruirEscenario(habitat.region,null,relieveDelTerreno,true);
+            return;
+        }
         if(variante)varianteTerreno++;
         ConstruirTerreno(habitat.region,focoDelTerreno,relieveDelTerreno);
     }
@@ -113,58 +132,45 @@ public partial class GuardiaFC
         else if(teclado.enterKey.wasPressedThisFrame)RepetirEjercicio(varianteTrasInforme);
     }
 
-    void DibujarHerramienta()
-    {
-        if(!habitat.PuedeIntervenir)return;
-        if(guiaHerramientaGUI==null)
-            guiaHerramientaGUI=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,fontSize=13,richText=true};
-        float ancho=Mathf.Min(505,Screen.width-32), alto=79;
-        float y=Screen.height-(Screen.width<700&&!minimapaOculto?214:98);
-        var rect=new Rect((Screen.width-ancho)*.5f,y,ancho,alto);
-        RectColor(rect,new Color(.03f,.09f,.11f,.91f));
-        RectColor(new Rect(rect.x,rect.y,rect.width,2),objetivoValido?GuiaValida:Cian*.67f);
-        string herramienta=habitat.LlevaAnimal?"TRASLADO":herramientaActiva==Herramienta.Agua?"MANGUERA":"PALA";
-        string principal=habitat.LlevaAnimal?"Dirígete a la zona segura":estadoHerramienta;
-        GUI.Label(new Rect(rect.x,rect.y+3,ancho,23),$"<b>{herramienta}</b> · {principal}",guiaHerramientaGUI);
-        GUI.Label(new Rect(rect.x,rect.y+25,ancho,21),$"<color=#B4FFD6>Q Rescate</color> · {estadoRescate}",guiaHerramientaGUI);
-        GUI.Label(new Rect(rect.x,rect.y+48,ancho,23),"1 Manguera   2 Pala   Clic sostenido   E Finalizar",guiaHerramientaGUI);
-        if(progresoZanja>0&&!habitat.LlevaAnimal)RectColor(new Rect(rect.x,rect.yMax-3,ancho*Mathf.Clamp01(progresoZanja/TiempoCavar),3),GuiaValida);
-        Vector2 centro=new Vector2(Screen.width*.5f,Screen.height*.5f);
-        Color cruz=objetivoValido&&!habitat.LlevaAnimal?GuiaValida:Color.white;
-        RectColor(new Rect(centro.x-6,centro.y-1,12,2),cruz);
-        RectColor(new Rect(centro.x-1,centro.y-6,2,12),cruz);
-    }
-
+    Vector2 scrollInforme;
     void DibujarInforme()
     {
+        if(informeMision!=null){DibujarInformeMision();return;}
         var r=informeEjercicio;
         RectColor(new Rect(0,0,Screen.width,Screen.height),new Color(.012f,.036f,.048f,.77f));
-        float ancho=Mathf.Min(590,Screen.width-28),alto=Mathf.Min(423,Screen.height-26);
+        float ancho=Mathf.Min(645,Screen.width-28),alto=Mathf.Min(letrasGrandes?520:481,Screen.height-26);
         var rect=new Rect((Screen.width-ancho)*.5f,(Screen.height-alto)*.5f,ancho,alto);
         RectColor(rect,new Color(.022f,.075f,.098f,.99f));
         RectColor(new Rect(rect.x,rect.y,ancho,3),Cian);
         GUILayout.BeginArea(new Rect(rect.x+18,rect.y+14,ancho-36,alto-26));
-        Etiqueta("REPORTE DEL EJERCICIO",12,Cian,true);
+        scrollInforme=GUILayout.BeginScrollView(scrollInforme);
+        int talla=letrasGrandes?18:15;
+        Etiqueta("REPORTE DEL EJERCICIO",talla,Cian,true);
         Etiqueta($"{r.Nota} / 100  ·  {r.Estado}",24,Color.white,true);
-        Etiqueta($"{r.Zona}  ·  {r.Tiempo}",13,new Color(.68f,.81f,.86f));
+        Etiqueta($"{r.Zona}  ·  {r.Tiempo}",talla,TextoSuave);
         GUILayout.Space(8);
-        Etiqueta($"Control del fuego  ·  {r.Control}/{r.MaxControl}",16,Cian,true);
-        Etiqueta($"Sectores apagados por ti  {r.Apagadas} de {r.Afectadas} alcanzados · Activos  {r.Activas}",14,Color.white);
-        Etiqueta($"Uso del agua  ·  {r.Agua}/{r.MaxAgua}",16,Cian,true);
-        Etiqueta($"{r.Litros:F1} L usados · {r.Precision:P0} aplicado directamente a llamas",14,Color.white);
-        Etiqueta($"Zanjas  ·  {r.Zanjas}/{r.MaxZanjas}",16,Cian,true);
-        Etiqueta($"{r.Tramos} tramos · {r.Conectados*PropagacionFC.Paso:F0} m conectados · {r.ConEfecto} frenaron el avance",14,Color.white);
+        Etiqueta($"Control del fuego  ·  {r.Control}/{r.MaxControl}",talla+1,Cian,true);
+        Etiqueta($"Sectores apagados por ti  {r.Apagadas} de {r.Afectadas} alcanzados · Activos  {r.Activas}",talla,Color.white);
+        Etiqueta($"Uso del agua  ·  {r.Agua}/{r.MaxAgua}",talla+1,Cian,true);
+        Etiqueta($"{r.Litros:F1} L usados · {r.Precision:P0} aplicado directamente a llamas",talla,Color.white);
+        Etiqueta($"Zanjas  ·  {r.Zanjas}/{r.MaxZanjas}",talla+1,Cian,true);
+        Etiqueta($"{r.Tramos} tramos · {r.Conectados*PropagacionFC.Paso:F0} m conectados · {r.ConEfecto} frenaron el avance",talla,Color.white);
         if(r.Animales>0)
         {
-            Etiqueta($"Rescate animal  ·  {r.Rescate}/25",16,Cian,true);
-            Etiqueta($"{r.Rescatados} de {r.Animales} a salvo · {r.TrasladosSeguros} traslados sin exposición al frente",14,Color.white);
+            Etiqueta($"Rescate animal  ·  {r.Rescate}/25",talla+1,Cian,true);
+            Etiqueta($"{r.Rescatados} de {r.Animales} a salvo · {r.TrasladosSeguros} traslados sin exposición al frente",talla,Color.white);
         }
+        GUILayout.Space(7);
+        Etiqueta(retiradaMedica?"Retirada por exposición":"Estado del personaje",talla+1,retiradaMedica?AlertaOperacion:Cian,true);
+        Etiqueta($"Salud {salud:F0} % · Oxígeno {oxigeno:F0} % · Hidratación {hidratacion:F0} % · Quemaduras {quemaduras:F0} %",talla,Color.white);
+        Etiqueta($"Apoyo aéreo · {habitat.DescargasAereas} descargas completadas",talla,Color.white);
         GUILayout.FlexibleSpace();
         GUILayout.BeginHorizontal();
-        bool repetir=Boton("Repetir",!varianteTrasInforme);
-        bool variante=Boton("Otra variante",varianteTrasInforme);
-        bool salir=Boton("Volver al atlas");
+        bool repetir=BotonOperativo("Repetir",!varianteTrasInforme);
+        bool variante=BotonOperativo("Otra variante",varianteTrasInforme);
+        bool salir=BotonOperativo("Volver al atlas");
         GUILayout.EndHorizontal();
+        GUILayout.EndScrollView();
         GUILayout.EndArea();
         if(repetir||variante)RepetirEjercicio(variante);
         else if(salir)Salir();
@@ -188,12 +194,24 @@ public partial class GuardiaFC
         var vista=sala.vista.transform;
         panelInformeVR.SetPositionAndRotation(vista.position+vista.forward*1.42f-vista.up*.09f,vista.rotation);
         var r=informeEjercicio;
+        if(informeMision!=null)
+        {
+            MostrarInformeMisionVR(r);
+            panelInformeVR.gameObject.SetActive(true);
+            return;
+        }
+        MostrarDetalleMisionVR(false);
+        tituloInformeVR.transform.localPosition=new Vector3(0,.284f,-.030f);
+        tituloInformeVR.characterSize=.0148f;
+        datosInformeVR.transform.localPosition=new Vector3(0,-.019f,-.029f);
+        datosInformeVR.characterSize=.0109f;
         tituloInformeVR.text=$"REPORTE DEL EJERCICIO\n{r.Nota} / 100  ·  {r.Estado}";
         datosInformeVR.text=$"Tiempo {r.Tiempo}\nControl {r.Control}/{r.MaxControl} · Apagados {r.Apagadas} · Activos {r.Activas}\n"
             +$"Agua {r.Agua}/{r.MaxAgua} · {r.Litros:F1} L · {r.Precision:P0} a las llamas\n"
             +$"Zanjas {r.Zanjas}/{r.MaxZanjas} · {r.Tramos} tramos · {r.ConEfecto} eficaces\n{r.Conectados*PropagacionFC.Paso:F0} m de línea conectada";
         if(r.Animales>0)
             datosInformeVR.text+=$"\nRescate {r.Rescate}/25 · {r.Rescatados}/{r.Animales} a salvo\n{r.TrasladosSeguros} traslados sin exposición";
+        datosInformeVR.text+=$"\nSalud {salud:F0}% · Quemaduras {quemaduras:F0}% · {habitat.DescargasAereas} descargas";
         panelInformeVR.gameObject.SetActive(true);
     }
 }

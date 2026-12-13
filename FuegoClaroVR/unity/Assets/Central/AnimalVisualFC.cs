@@ -3,7 +3,7 @@ using UnityEngine;
 
 internal enum AnimalFC { Perro, Ternero, Iguana, Llama, Oveja, Conejo, Tapir, Capibara, Pecari, Tortuga, Pinzon }
 
-public sealed class AnimalVisualFC : MonoBehaviour
+public sealed partial class AnimalVisualFC : MonoBehaviour
 {
     static readonly string[] Nombres={"Perro","Ternero","Iguana","Llama joven","Oveja","Conejo",
         "Tapir joven","Capibara joven","Pecarí joven","Tortuga joven","Pinzón"};
@@ -14,7 +14,7 @@ public sealed class AnimalVisualFC : MonoBehaviour
     Transform torso,cabeza,cola,senal;
     Material material;
     MaterialPropertyBlock propiedades;
-    float alturaSenal,fase,paso,marcha;
+    float alturaSenal,fase,faseInicial,paso,marcha;
     Vector3[] origenPatas;
     AudioFaunaFC audio;
     AnimalFC tipo;
@@ -28,7 +28,7 @@ public sealed class AnimalVisualFC : MonoBehaviour
         material=pintura;tipo=especie;
         propiedades=new MaterialPropertyBlock();
         propiedades.SetFloat("_MapaIncendio",0);propiedades.SetFloat("_TieneZanjas",0);
-        fase=variacion*8.7f;
+        fase=faseInicial=variacion*8.7f;
         torso=Nodo("Cuerpo",transform);
         switch(especie)
         {
@@ -62,6 +62,7 @@ public sealed class AnimalVisualFC : MonoBehaviour
         float cabeceo=Mathf.Sin(fase*1.64f)*4.5f+Mathf.Sin(paso*2)*marcha*4.0f;
         if(cabeza)cabeza.localRotation=Quaternion.Euler(Mathf.Lerp((alerta?-9:2)+cabeceo,7+aire*4,carga),
             Mathf.Lerp(Mathf.Sin(fase*1.31f)*7+mirarAlFuego,Mathf.Sin(fase*2.08f)*12,carga),aire*2);
+        AnimarRostro(delta,alerta,carga);
         if(cola)cola.localRotation=Quaternion.Euler(Mathf.Sin(fase*3.1f)*3f,Mathf.Sin(fase*(alerta?8:3.7f))*(alerta?23:11),0);
         for(int i=0;i<patas.Count;i++)
         {
@@ -85,37 +86,47 @@ public sealed class AnimalVisualFC : MonoBehaviour
         bool ternero=tipo==AnimalFC.Ternero, pecari=tipo==AnimalFC.Pecari;
         Color piel=llama?new Color(.67f,.43f,.24f):oveja?new Color(.79f,.71f,.61f)
             :conejo?new Color(.57f,.46f,.33f):tapir?new Color(.34f,.31f,.34f)
-            :capibara?new Color(.55f,.38f,.23f):perro?new Color(.62f,.35f,.16f)
-            :ternero?new Color(.78f,.57f,.36f):new Color(.38f,.32f,.29f);
+            :capibara?new Color(.50f,.35f,.22f):perro?new Color(.66f,.35f,.16f)
+            :ternero?new Color(.83f,.72f,.57f):new Color(.38f,.32f,.29f);
         piel*=Mathf.Lerp(.85f,1.12f,variacion);
         Color claro=Color.Lerp(piel,new Color(.93f,.83f,.66f),.44f);
         Color oscuro=Color.Lerp(piel,new Color(.13f,.095f,.08f),.71f);
-        float y=llama?.64f:conejo?.24f:oveja?.42f:tapir?.45f:ternero?.53f:.36f;
+        float y=llama?.64f:conejo?.24f:oveja?.42f:tapir?.45f:ternero?.53f:capibara?.32f:.36f;
         float largo=llama?.43f:conejo?.245f:capibara?.39f:perro?.35f:.43f;
         float ancho=conejo?.15f:oveja?.30f:capibara?.24f:.23f;
-        float grosor=conejo?.17f:oveja?.25f:.22f;
+        float grosor=conejo?.17f:oveja?.25f:capibara?.235f:.22f;
         apoyoTorso=new Vector3(0,y-grosor*.68f,0);
         var cuerpo=new Formas();
-        cuerpo.Ovalo(new Vector3(0,y,0),new Vector3(ancho,grosor,largo),piel,9,5);
-        cuerpo.Ovalo(new Vector3(0,y-.076f,.10f),new Vector3(ancho*.83f,grosor*.70f,largo*.77f),claro,8,4);
+        var centroCuerpo=new Vector3(0,y,0);
+        var medidaCuerpo=new Vector3(ancho,grosor,largo);
+        cuerpo.Ovalo(centroCuerpo,medidaCuerpo,piel,11,6);
+        cuerpo.Ovalo(new Vector3(0,y-grosor*.37f,largo*.15f),
+            new Vector3(ancho*.86f,grosor*.68f,largo*.77f),Color.Lerp(claro,piel,.35f),10,5);
         if(oveja||llama)
         {
-            int copos=oveja?18:9;
+            int copos=oveja?18:12;
             for(int i=0;i<copos;i++)
             {
-                float a=i*2.39996f;
-                cuerpo.Ovalo(new Vector3(Mathf.Cos(a)*ancho*.76f,y+.10f+Mathf.Sin(a)*.10f,Mathf.Lerp(-largo*.76f,largo*.77f,i/(float)copos)),
-                    new Vector3(ancho*.45f,grosor*.53f,largo*.30f),Color.Lerp(piel,claro,(i%4)*.18f),6,3);
+                float a=i*2.39996f+variacion*2;
+                float z=Mathf.Lerp(-.84f,.84f,i/(copos-1f));
+                float anchoLocal=Mathf.Sqrt(1-z*z);
+                var centro=new Vector3(Mathf.Cos(a)*ancho*.82f*anchoLocal,
+                    y+Mathf.Sin(a)*grosor*.80f*anchoLocal,largo*z*.89f);
+                var radios=new Vector3(ancho*.33f,grosor*.37f,largo*.22f);
+                Color tono=Color.Lerp(piel,claro,.20f+(i%5)*.12f);
+                cuerpo.Ovalo(centro,radios,tono,8,4);
             }
         }
-        if(tapir||ternero)
+        if(tapir||ternero||perro)
         {
             for(int lado=-1;lado<=1;lado+=2)
-            for(int i=0;i<5;i++)
+            for(int i=0;i<(tapir?9:4);i++)
             {
-                float z=Mathf.Lerp(-largo*.58f,largo*.54f,i/4f);
-                cuerpo.Ovalo(new Vector3(ancho*lado*(i==0?.75f:.91f),y+(.025f+(i%2)*.084f),z),
-                    new Vector3(.038f,.018f+(i%2)*.022f,.047f),tapir?claro*.88f:oscuro,6,3);
+                float z=tapir?Mathf.Lerp(-.79f,.72f,(i%6)/5f):Mathf.Lerp(-.83f,.64f,i/3f);
+                float alto=tapir?.13f+(i%3)*.21f:.04f+(i%3)*.29f;
+                var rumbo=new Vector3(lado,alto,z).normalized;
+                Color tono=tapir?Color.Lerp(piel,claro,.75f):i==0||i==2?oscuro:claro;
+                cuerpo.Parche(centroCuerpo,medidaCuerpo,rumbo,tapir?.118f:.33f,tapir?.054f:.24f,tono,8);
             }
         }
         if(pecari)
@@ -124,32 +135,37 @@ public sealed class AnimalVisualFC : MonoBehaviour
         float hCabeza=y+(llama?.57f:conejo?.13f:ternero?.20f:.16f);
         if(llama)
         {
-            cuerpo.Tubo(new Vector3(0,y-.09f,largo*.55f),new Vector3(0,hCabeza-.02f,largo*.99f),.13f,.083f,claro,8);
-            cuerpo.Tubo(new Vector3(0,y+.06f,largo*.54f),new Vector3(0,hCabeza+.03f,largo*.83f),.10f,.069f,piel,7);
+            Vector3 cuello=new Vector3(0,y+.30f,largo*.75f);
+            cuerpo.Tubo(new Vector3(0,y-.035f,largo*.50f),cuello,.151f,.101f,claro,9);
+            cuerpo.Tubo(cuello,new Vector3(0,hCabeza-.013f,largo*.98f),.102f,.080f,claro,9);
+            cuerpo.Ovalo(new Vector3(0,y+.045f,largo*.75f),new Vector3(.175f,.157f,.136f),piel,10,5);
         }
         else cuerpo.Ovalo(new Vector3(0,y+.045f,largo*.78f),new Vector3(ancho*.78f,grosor*.85f,largo*.31f),piel,8,4);
         CrearMalla(torso,cuerpo);
 
         cabeza=Nodo("Cabeza",torso,new Vector3(0,hCabeza,largo*(llama?.93f:.83f)));
         var cara=new Formas();
-        float cr=conejo?.112f:llama?.124f:capibara?.158f:.148f;
-        cara.Ovalo(Vector3.zero,new Vector3(cr,cr*.89f,cr*1.20f),piel,9,5);
+        float cr=conejo?.121f:llama?.137f:capibara?.158f:ternero?.167f:.148f;
+        var perfil=new Vector3(cr*(capibara?.90f:1),cr*(conejo?.92f:.89f),cr*(capibara?1.31f:llama?1.12f:1.20f));
+        cara.Ovalo(Vector3.zero,perfil,piel,11,6);
+        if(llama||oveja)
+            for(int i=-1;i<=1;i++)
+                cara.Ovalo(new Vector3(i*cr*.34f,cr*.68f,cr*.36f),
+                    new Vector3(cr*.45f,cr*.32f,cr*.54f),Color.Lerp(piel,claro,.51f),8,4);
         var boca=new Vector3(0,-cr*.39f,cr*(tapir?1.23f:capibara?1.14f:1.03f));
-        cara.Ovalo(boca,new Vector3(cr*(capibara?.88f:.67f),cr*.54f,cr*(tapir?.80f:.64f)),claro,8,4);
-        if(tapir)
-            cara.Tubo(boca+new Vector3(0,-.012f,cr*.38f),boca+new Vector3(0,-cr*.78f,cr*.99f),cr*.39f,cr*.22f,oscuro,7);
-        else cara.Ovalo(boca+Vector3.forward*(cr*.49f),new Vector3(cr*.40f,cr*.23f,cr*.17f),oscuro,7,3);
-        float oreja=conejo?.21f:llama?.19f:perro?.117f:pecari?.107f:.082f;
+        HocicoMamifero(cara,boca,cr,piel,claro,oscuro);
+        float oreja=conejo?.226f:llama?.17f:perro?.139f:oveja?.068f:.098f;
         for(int lado=-1;lado<=1;lado+=2)
         {
-            Vector3 baseOreja=new Vector3(lado*cr*.57f,cr*.62f,-cr*.23f);
-            Vector3 punta=baseOreja+new Vector3(lado*oreja*(oveja?1.05f:.29f),oreja*(oveja?.45f:1),perro?-.029f:.020f);
-            cara.Tubo(baseOreja,punta,oreja*.34f,oreja*(tapir?.18f:.078f),piel,5);
-            cara.Tubo(baseOreja+new Vector3(0,.017f,.018f),Vector3.Lerp(baseOreja,punta,.78f)+Vector3.forward*.007f,
-                oreja*.15f,.005f,new Color(.73f,.46f,.38f),5);
-            cara.Ojo(new Vector3(lado*cr*.81f,cr*.24f,cr*.59f),cr*.196f,lado);
+            OrejaMamifero(cr,lado,piel,Color.Lerp(piel,tapir?claro:oscuro,tapir?.67f:.29f));
+            var rumboOjo=new Vector3(lado*(perro||ternero?.67f:.85f),.27f,perro||ternero?.70f:.49f);
+            Color alrededor=Color.Lerp(piel,oscuro,perro?.56f:.32f);
+            DibujarOjo(cabeza,cara,Vector3.zero,perfil,rumboOjo,cr*(conejo?.27f:.235f),
+                alrededor,new Color(.42f,.25f,.105f),false);
+            cara.Parche(Vector3.zero,perfil,new Vector3(lado*.78f,-.37f,.51f).normalized,.31f,.25f,
+                Color.Lerp(claro,piel,capibara?.27f:.57f),8);
             if(ternero)
-                cara.Tubo(new Vector3(lado*.117f,.099f,-.042f),new Vector3(lado*.177f,.145f,-.028f),.028f,.007f,claro,6);
+                cara.Tubo(new Vector3(lado*.108f,.098f,-.045f),new Vector3(lado*.133f,.14f,-.052f),.025f,.009f,claro*.83f,7);
         }
         CrearMalla(cabeza,cara);
 
@@ -164,7 +180,19 @@ public sealed class AnimalVisualFC : MonoBehaviour
             float r=conejo?.044f:llama?.050f:oveja?.065f:.071f;
             m.Tubo(Vector3.zero,rodilla,r*1.12f,r*.79f,piel,7);
             m.Tubo(rodilla,pezuña,r*.79f,r*.63f,claro,6);
-            m.Ovalo(pezuña+Vector3.forward*.018f,new Vector3(r*.90f,.044f,r*(conejo?1.80f:1.18f)),oscuro,7,3);
+            if(oveja||llama||ternero||pecari)
+            {
+                for(int s=-1;s<=1;s+=2)
+                    m.Ovalo(pezuña+new Vector3(s*r*.35f,0,r*.25f),new Vector3(r*.46f,.039f,r*1.14f),oscuro,7,4);
+            }
+            else
+            {
+                m.Ovalo(pezuña+Vector3.forward*.018f,new Vector3(r*.89f,.044f,r*(conejo?1.62f:1.15f)),
+                    perro||conejo?Color.Lerp(claro,oscuro,.44f):oscuro,9,4);
+                if(perro||conejo)
+                    for(int dedo=-1;dedo<=1;dedo++)
+                        m.Ovalo(pezuña+new Vector3(dedo*r*.39f,-.008f,r*.95f),new Vector3(r*.26f,.022f,r*.44f),claro*.78f,6,3);
+            }
             patas.Add(cadera);CrearMalla(cadera,m);
         }
         cola=Nodo("Cola",torso,new Vector3(0,y+.07f,-largo*.87f));
@@ -173,9 +201,10 @@ public sealed class AnimalVisualFC : MonoBehaviour
         else
         {
             Vector3 curva=new Vector3(.023f,perro?.10f:-.071f,-(perro?.163f:.087f));
-            var punta=curva+new Vector3(.017f,perro?.118f:-.086f,-(perro?.128f:.089f));
+            var punta=curva+new Vector3(.017f,perro?.084f:-.086f,-(perro?.112f:.089f));
             rabo.Tubo(Vector3.zero,curva,.043f,.029f,piel,7);
-            rabo.Tubo(curva,punta,.029f,.009f,claro,6);
+            rabo.Tubo(curva,punta,.029f,perro?.016f:.009f,perro?Color.Lerp(claro,piel,.58f):claro,7);
+            if(perro)rabo.Ovalo(punta,new Vector3(.016f,.021f,.024f),claro,7,4);
             if(ternero)rabo.Ovalo(punta,new Vector3(.035f,.058f,.036f),oscuro,6,3);
         }
         CrearMalla(cola,rabo);
@@ -185,31 +214,46 @@ public sealed class AnimalVisualFC : MonoBehaviour
     void Tortuga()
     {
         apoyoTorso=new Vector3(0,.17f,0);
-        Color piel=new Color(.42f,.46f,.32f),oscuro=new Color(.25f,.22f,.14f),placa=new Color(.54f,.40f,.22f);
+        Color piel=new Color(.43f,.47f,.31f),oscuro=new Color(.25f,.23f,.16f),placa=new Color(.49f,.36f,.21f);
         var cuerpo=new Formas();
-        cuerpo.Ovalo(new Vector3(0,.234f,0),new Vector3(.296f,.14f,.393f),piel,9,4);
-        cuerpo.Ovalo(new Vector3(0,.342f,0),new Vector3(.319f,.237f,.426f),oscuro,11,5);
-        for(int i=0;i<10;i++)
+        var centro=new Vector3(0,.337f,-.021f);
+        var caparazon=new Vector3(.323f,.234f,.429f);
+        cuerpo.Ovalo(new Vector3(0,.219f,0),new Vector3(.293f,.126f,.389f),piel,12,5);
+        cuerpo.Ovalo(new Vector3(0,.292f,-.02f),new Vector3(.326f,.08f,.422f),placa*.86f,16,5);
+        cuerpo.Ovalo(centro,caparazon,oscuro,16,8);
+        for(int i=0;i<12;i++)
         {
-            float a=i*Mathf.PI*2/10;
-            var borde=new Vector3(Mathf.Cos(a)*.281f,.321f,Mathf.Sin(a)*.385f);
-            cuerpo.Gema(borde,new Vector3(.055f,.051f,.054f),placa*.86f,6);
+            float a=i*Mathf.PI*2/12;
+            var rumbo=new Vector3(Mathf.Cos(a),.20f,Mathf.Sin(a)).normalized;
+            cuerpo.Parche(centro,caparazon*1.004f,rumbo,.216f,.171f,Color.Lerp(placa,oscuro,i%3*.092f),6);
         }
-        for(int z=-1;z<=1;z++)
+        for(int z=-2;z<=2;z++)
         for(int x=-1;x<=1;x++)
         {
-            float l=1-.26f*(Mathf.Abs(x)+Mathf.Abs(z));
-            var p=new Vector3(x*.142f,.337f+.235f*l,z*.164f);
-            cuerpo.Gema(p,new Vector3(.094f,.023f,.11f),Color.Lerp(placa,new Color(.71f,.55f,.34f),l*.66f),6);
-            cuerpo.Gema(p+Vector3.up*.026f,new Vector3(.055f,.011f,.061f),placa*1.23f,6);
+            if(Mathf.Abs(x)>0&&Mathf.Abs(z)==2)continue;
+            var rumbo=new Vector3(x*.63f,1-Mathf.Abs(x)*.16f,z*.40f).normalized;
+            Color teja=Color.Lerp(placa,new Color(.65f,.51f,.32f),(x==0?.44f:.22f)+.16f*Mathf.Sin(z*5.1f+x));
+            cuerpo.Parche(centro,caparazon*1.006f,rumbo,.238f,.187f,teja,6);
+            cuerpo.Parche(centro,caparazon*1.023f,rumbo,.126f,.102f,Color.Lerp(teja,oscuro,.31f),6);
         }
         CrearMalla(torso,cuerpo);
         cabeza=Nodo("Cabeza",torso,new Vector3(0,.245f,.44f));
         var cara=new Formas();
-        cara.Tubo(new Vector3(0,-.026f,-.148f),new Vector3(0,.104f,.13f),.104f,.059f,piel,8);
-        cara.Ovalo(new Vector3(0,.11f,.154f),new Vector3(.091f,.073f,.124f),piel*1.12f,8,4);
-        cara.Ovalo(new Vector3(0,.083f,.228f),new Vector3(.072f,.027f,.064f),piel*.78f,7,3);
-        for(int s=-1;s<=1;s+=2)cara.Ojo(new Vector3(s*.076f,.142f,.188f),.024f,s);
+        cara.Tubo(new Vector3(0,-.025f,-.145f),new Vector3(0,.086f,.125f),.091f,.061f,piel,10);
+        var centroCabeza=new Vector3(0,.11f,.155f);
+        var cr=new Vector3(.092f,.075f,.119f);
+        cara.Ovalo(centroCabeza,cr,piel*1.12f,11,5);
+        cara.Ovalo(new Vector3(0,.078f,.225f),new Vector3(.073f,.031f,.065f),Color.Lerp(piel,placa,.52f),9,4);
+        for(int lado=-1;lado<=1;lado+=2)
+        {
+            DibujarOjo(cabeza,cara,centroCabeza,cr,new Vector3(lado*.83f,.30f,.50f),.026f,
+                piel*.86f,new Color(.46f,.29f,.105f));
+            cara.Ovalo(new Vector3(lado*.026f,.116f,.255f),new Vector3(.008f,.004f,.007f),oscuro,7,3);
+            cara.Tubo(new Vector3(lado*.034f,.078f,.285f),new Vector3(lado*.072f,.081f,.239f),.004f,.002f,oscuro,5);
+            for(int i=0;i<4;i++)
+                cara.Gema(new Vector3(lado*(.067f+.006f*(i%2)),.091f+i*.011f,.118f+i*.022f),
+                    new Vector3(.011f,.008f,.014f),Color.Lerp(piel,placa,.31f),5);
+        }
         CrearMalla(cabeza,cara);
         PatasReptil(piel,.16f,.25f,.24f,.09f);
         alturaSenal=.95f;
@@ -221,8 +265,8 @@ public sealed class AnimalVisualFC : MonoBehaviour
         Color piel=Color.Lerp(new Color(.39f,.42f,.21f),new Color(.25f,.31f,.24f),v);
         Color manchas=Color.Lerp(new Color(.74f,.58f,.27f),new Color(.53f,.31f,.23f),v);
         var cuerpo=new Formas();
-        cuerpo.Ovalo(new Vector3(0,.164f,0),new Vector3(.183f,.122f,.343f),piel,9,5);
-        cuerpo.Ovalo(new Vector3(0,.128f,.195f),new Vector3(.141f,.086f,.166f),manchas*.76f,8,4);
+        cuerpo.Ovalo(new Vector3(0,.164f,0),new Vector3(.181f,.120f,.343f),piel,11,6);
+        cuerpo.Ovalo(new Vector3(0,.121f,.151f),new Vector3(.141f,.088f,.185f),Color.Lerp(manchas,piel,.52f),10,5);
         for(int i=0;i<12;i++)
         {
             float z=-.34f+i*.056f;
@@ -231,13 +275,29 @@ public sealed class AnimalVisualFC : MonoBehaviour
                 new Vector3(0,.25f+h,z-.047f),.024f,.001f,manchas*.89f,4);
         }
         for(int lado=-1;lado<=1;lado+=2)
-        for(int i=0;i<6;i++)cuerpo.Gema(new Vector3(lado*.164f,.185f,-.21f+i*.077f),new Vector3(.018f,.023f,.039f),manchas,5);
+        for(int i=0;i<12;i++)
+        {
+            float z=-.85f+i*.158f, y=.18f+Mathf.Sin(i*1.95f)*.26f;
+            var rumbo=new Vector3(lado,y,z).normalized;
+            cuerpo.Parche(new Vector3(0,.164f,0),new Vector3(.181f,.120f,.343f),rumbo,
+                .133f,.077f,Color.Lerp(piel,manchas,.35f+(i%4)*.14f),5);
+        }
         CrearMalla(torso,cuerpo);
         cabeza=Nodo("Cabeza",torso,new Vector3(0,.204f,.318f));
         var cara=new Formas();
-        cara.Ovalo(new Vector3(0,.036f,.042f),new Vector3(.12f,.094f,.157f),piel*1.17f,8,5);
-        cara.Ovalo(new Vector3(0,-.020f,.108f),new Vector3(.107f,.043f,.113f),manchas*.89f,8,4);
-        for(int lado=-1;lado<=1;lado+=2)cara.Ojo(new Vector3(lado*.107f,.069f,.082f),.031f,lado);
+        var centroCabeza=new Vector3(0,.029f,.046f);
+        var cr=new Vector3(.115f,.086f,.149f);
+        cara.Ovalo(centroCabeza,cr,piel*1.17f,11,6);
+        cara.Ovalo(new Vector3(0,-.016f,.110f),new Vector3(.103f,.037f,.113f),Color.Lerp(manchas,piel,.41f),10,5);
+        cara.Ovalo(new Vector3(0,-.063f,.012f),new Vector3(.026f,.062f,.091f),Color.Lerp(manchas,piel,.33f),8,4);
+        for(int lado=-1;lado<=1;lado+=2)
+        {
+            DibujarOjo(cabeza,cara,centroCabeza,cr,new Vector3(lado*.87f,.31f,.42f),.031f,
+                Color.Lerp(piel,manchas,.28f),new Color(.73f,.42f,.15f),true);
+            cara.Ovalo(new Vector3(lado*.047f,.031f,.181f),new Vector3(.011f,.008f,.006f),piel*.53f,7,3);
+            cara.Gema(new Vector3(lado*.106f,-.012f,.037f),new Vector3(.013f,.022f,.023f),manchas*.97f,7);
+            cara.Tubo(new Vector3(lado*.088f,-.012f,.161f),new Vector3(lado*.049f,-.016f,.214f),.0036f,.002f,piel*.52f,5);
+        }
         CrearMalla(cabeza,cara);
         cola=Nodo("Cola",torso,new Vector3(0,.143f,-.29f));
         var rabo=new Formas();
@@ -274,19 +334,36 @@ public sealed class AnimalVisualFC : MonoBehaviour
     void Ave()
     {
         apoyoTorso=new Vector3(0,.105f,0);
-        Color plumaje=new Color(.27f,.23f,.21f),barriga=new Color(.72f,.61f,.45f),pico=new Color(.47f,.38f,.28f);
+        Color plumaje=new Color(.33f,.26f,.19f),barriga=new Color(.78f,.67f,.46f),pico=new Color(.48f,.37f,.25f);
         var cuerpo=new Formas();
         cuerpo.Ovalo(new Vector3(0,.20f,0),new Vector3(.113f,.111f,.175f),plumaje,8,5);
         cuerpo.Ovalo(new Vector3(0,.158f,.065f),new Vector3(.091f,.071f,.115f),barriga,8,4);
         for(int lado=-1;lado<=1;lado+=2)
-        for(int i=0;i<4;i++)
-            cuerpo.Ovalo(new Vector3(lado*(.082f+i*.011f),.222f-i*.008f,-.054f-i*.033f),new Vector3(.035f,.031f,.105f),plumaje*(.77f+.095f*i),6,3);
+        {
+            cuerpo.Ovalo(new Vector3(lado*.088f,.207f,-.039f),new Vector3(.038f,.064f,.123f),plumaje*.86f,8,4);
+            for(int i=0;i<5;i++)
+            {
+                float x=lado*(.093f+.008f*i);
+                cuerpo.Ovalo(new Vector3(x,.233f-i*.013f,-.078f-i*.010f),new Vector3(.021f,.024f,.093f),
+                    Color.Lerp(plumaje,barriga,.14f+(i%3)*.11f),7,4);
+                cuerpo.Ovalo(new Vector3(x*1.05f,.222f-i*.013f,-.106f-i*.011f),
+                    new Vector3(.012f,.014f,.048f),plumaje*.75f,6,3);
+            }
+        }
         CrearMalla(torso,cuerpo);
         cabeza=Nodo("Cabeza",torso,new Vector3(0,.285f,.103f));
         var cara=new Formas();
-        cara.Ovalo(Vector3.up*.012f,new Vector3(.088f,.091f,.093f),plumaje*1.18f,9,5);
-        cara.Tubo(new Vector3(0,-.016f,.067f),new Vector3(0,-.035f,.177f),.061f,.003f,pico,6);
-        for(int lado=-1;lado<=1;lado+=2)cara.Ojo(new Vector3(lado*.072f,.035f,.043f),.022f,lado);
+        var centro=Vector3.up*.010f;
+        var cr=new Vector3(.087f,.084f,.094f);
+        cara.Ovalo(centro,cr,plumaje*1.15f,11,6);
+        cara.Tubo(new Vector3(0,-.011f,.069f),new Vector3(0,-.042f,.170f),.056f,.005f,pico,6);
+        cara.Tubo(new Vector3(0,-.045f,.077f),new Vector3(0,-.050f,.155f),.033f,.004f,pico*.70f,6);
+        for(int lado=-1;lado<=1;lado+=2)
+        {
+            cara.Parche(centro,cr,new Vector3(lado*.83f,-.35f,.43f).normalized,.34f,.26f,barriga,8);
+            DibujarOjo(cabeza,cara,centro,cr,new Vector3(lado*.82f,.25f,.48f),.024f,
+                plumaje*.98f,new Color(.49f,.30f,.15f));
+        }
         CrearMalla(cabeza,cara);
         var colaAve=new Formas();
         cola=Nodo("Cola",torso,new Vector3(0,.205f,-.133f));
@@ -323,7 +400,7 @@ public sealed class AnimalVisualFC : MonoBehaviour
 
     void OnDestroy(){foreach(var m in mallas)if(m)Destroy(m);}
 
-    sealed class Formas
+    sealed partial class Formas
     {
         internal readonly List<Vector3> vertices=new List<Vector3>();
         internal readonly List<Color> colores=new List<Color>();
@@ -376,11 +453,5 @@ public sealed class AnimalVisualFC : MonoBehaviour
             }
         }
 
-        internal void Ojo(Vector3 centro,float r,int lado)
-        {
-            Ovalo(centro,new Vector3(r*.64f,r,r),new Color(.11f,.075f,.046f),8,4);
-            Ovalo(centro+new Vector3(lado*r*.46f,0,r*.19f),new Vector3(r*.36f,r*.74f,r*.71f),new Color(.028f,.023f,.019f),7,3);
-            Gema(centro+new Vector3(lado*r*.78f,r*.31f,r*.42f),Vector3.one*(r*.23f),new Color(1,.95f,.82f),5);
-        }
     }
 }

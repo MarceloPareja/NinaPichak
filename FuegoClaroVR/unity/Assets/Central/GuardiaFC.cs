@@ -35,6 +35,7 @@ public partial class GuardiaFC:MonoBehaviour {
     }
     void OnDestroy(){
         DestruirMinimapa();
+        DestruirProyectorAtlas();
         if(cieloPaisaje)Destroy(cieloPaisaje);
         if(mallaGuante)Destroy(mallaGuante);
         if(mallaLluvia)Destroy(mallaLluvia);
@@ -51,7 +52,8 @@ public partial class GuardiaFC:MonoBehaviour {
         dem=new[]{new RelieveFC("continente"),new RelieveFC("islas")};
         capas=JsonUtility.FromJson<RiesgoFC>(Resources.Load<TextAsset>("predicciones").text).layers;
         archivo=JsonUtility.FromJson<DatosFC>(Resources.Load<TextAsset>("atlasFocos").text);
-        mapaMat=new Material(Resources.Load<Shader>("Atlas"));biomaMat=new Material(mapaMat);biomaMat.SetFloat("_Contours",0);
+        mapaMat=new Material(Resources.Load<Shader>("ProyeccionAtlas"));
+        biomaMat=new Material(Resources.Load<Shader>("Atlas"));biomaMat.SetFloat("_Contours",0);
         pivot=Nodo("Proyector topográfico",transform); contenido=Nodo("Cartografía",pivot);
         mandos=Nodo("Terminal de cartografía",transform); CrearMandos(); CrearFichaVR(); Marco(); PrepararConsola();
         laser= Nodo("Puntero",transform).gameObject.AddComponent<LineRenderer>();laser.positionCount=2;laser.startWidth=.006f;laser.endWidth=.003f;laser.sharedMaterial=sala.seleccionado;laser.enabled=false;
@@ -76,6 +78,8 @@ public partial class GuardiaFC:MonoBehaviour {
             if(primero){bounds=mesh.bounds;primero=false;}else bounds.Encapsulate(mesh.bounds);
         }
         limitesAtlas=bounds;centro=bounds.center;escala=Mathf.Min(3.8f/Mathf.Max(.1f,bounds.size.x),2.3f/Mathf.Max(.1f,bounds.size.z));
+        mapaMat.SetFloat("_Riesgo",riesgo?1:0);
+        AjustarPlacaAtlas();
         Puntos();Transformar();
     }
     void Puntos(){
@@ -85,26 +89,29 @@ public partial class GuardiaFC:MonoBehaviour {
         pagina=Mathf.Clamp(pagina,0,Mathf.Max(0,(lista.Count-1)/PorPagina));
         if(!riesgo)foreach(var d in lista.Skip(pagina*PorPagina).Take(PorPagina)){
                         var m=dem[d.longitude< -85?1:0];
-            Vector3 pos=RelieveFC.Pos(d.longitude,d.latitude,m.Elev(d.longitude,d.latitude))+Vector3.up*(.022f/escala);
+            Vector3 pos=RelieveFC.Pos(d.longitude,d.latitude,m.Elev(d.longitude,d.latitude))+Vector3.up*(.016f/escala);
             var vecino=marcas.Keys.FirstOrDefault(g=>Vector3.Distance(g.transform.localPosition,pos)*escala<.043f);
-            if(vecino!=null){grupos[vecino].Add(d);vecino.transform.localScale=Vector3.one*(.045f/escala);continue;}
-            var go=GameObject.CreatePrimitive(PrimitiveType.Sphere);go.name="Foco "+d.id;go.transform.SetParent(contenido,false);
-            go.transform.localPosition=pos;grupos[go]=new List<DeteccionFC>{d};
-            go.transform.localScale=Vector3.one*(.036f/escala);go.GetComponent<Renderer>().sharedMaterial=sala.punto;marcas[go]=d;
+            if(vecino!=null){grupos[vecino].Add(d);MostrarAgrupacion(vecino);continue;}
+            var go=CrearBaliza(d,pos);
+            grupos[go]=new List<DeteccionFC>{d};marcas[go]=d;
         }
         sala.fuente.text=riesgo?"Susceptibilidad · "+capas[horizonte].date+" · "+capas[horizonte].days+" días":(enLinea.ContainsKey(region)?"API · "+modos[region]:"Archivo NASA FIRMS")+" · "+lista.Count+" detecciones";
+        if(estadoDatosVR)estadoDatosVR.text=riesgo?$"{EtiquetaRegion(region)} · Riesgo a {capas[horizonte].days} d":$"{EtiquetaRegion(region)} · {lista.Count} detecciones";
         sala.lectura.text=nombres[region]+(riesgo?"   /   PREDICCIÓN":"   /   DETECCIONES");
     }
     void Elegir(DeteccionFC d){
         if(libre && !habitat && !XRSettings.isDeviceActive) ModoLibre(false);
-        seleccion=d;if(marcaActiva)marcaActiva.GetComponent<Renderer>().sharedMaterial=sala.punto;
-        marcaActiva=grupos.FirstOrDefault(k=>k.Value.Contains(d)).Key;if(marcaActiva)marcaActiva.GetComponent<Renderer>().sharedMaterial=sala.seleccionado;
+        if(marcaActiva)IluminarBaliza(marcaActiva,marcas[marcaActiva],false);
+        seleccion=d;
+        marcaActiva=grupos.FirstOrDefault(k=>k.Value.Contains(d)).Key;
+        if(marcaActiva)IluminarBaliza(marcaActiva,d,true);
         detalle=d.province+"   ·   "+d.sensor+"\n"+d.acq_date+"  "+d.acq_time_local+" local\n"+d.latitude.ToString("F3")+"°, "+d.longitude.ToString("F3")+"°   ·   "+d.confidence_level;
         sala.lectura.text=detalle;ActualizarFichaVR();
     }
     void Pick(Ray ray,bool click,bool vr){
         bool ok=Physics.Raycast(ray,out var hit,30);
         if(vr){laser.SetPosition(0,ray.origin);laser.SetPosition(1,ok?hit.point:ray.GetPoint(6));}
+        focoEnMira=ok&&marcas.TryGetValue(hit.collider.gameObject,out var sobre)?sobre:null;
         if(!click||!ok)return;
         var go=hit.collider.gameObject;if(go.name.StartsWith("Orden_")){Orden(go.name.Substring(6));return;}
         if(grupos.TryGetValue(go,out var grupo)){int i=(grupo.IndexOf(seleccion)+1)%grupo.Count;Elegir(grupo[i]);if(grupo.Count>1){detalle+="\nGrupo "+(i+1)+"/"+grupo.Count+" · pulsa para avanzar";sala.lectura.text=detalle;}return;}
@@ -117,7 +124,7 @@ public partial class GuardiaFC:MonoBehaviour {
         CerrarFicha();
         detalle=m.Elev(lon,lat).ToString("F0")+" m   ·   "+lat.ToString("F3")+"°, "+lon.ToString("F3")+"°";
         if(riesgo)detalle+=(celdas.TryGetValue(RelieveFC.Key(lon,lat),out var c)?"\n"+c.province+" · "+c.level+" · "+c.p.ToString("P1"):"\nSin predicción en esta celda");
-        sala.lectura.text=detalle;
+        sala.lectura.text=detalle;ActualizarFichaVR();
     }
     IEnumerator Actualizar(){
         int r=region;consulta=true;estado="Consultando FuegoClaro…";
@@ -131,8 +138,14 @@ public partial class GuardiaFC:MonoBehaviour {
         }consulta=false;
     }
     void Orden(string cmd){
+        if(cmd.StartsWith("MISION_")&&int.TryParse(cmd.Substring(7),out int ruta)){IniciarMision(ruta);return;}
+        if(cmd.StartsWith("ZONA_")&&int.TryParse(cmd.Substring(5),out int zona)){Enfocar(zona);return;}
         switch(cmd){
         case "CONSULTA":MostrarConsulta(!consultaAbierta);break;
+        case "ATLAS_MISIONES":MostrarMenuAtlasVR(true);break;
+        case "ATLAS_MAPA":MostrarMenuAtlasVR(false);break;
+        case "CAPA_FOCOS":if(riesgo){riesgo=false;Redibujar();}break;
+        case "CAPA_RIESGO":if(!riesgo){riesgo=true;Redibujar();}break;
         case "WEB":Application.OpenURL("https://fuegoclaro-frontend.onrender.com");break;
         case "REGION":Enfocar((region+1)%5);break;
         case "RIESGO":riesgo=!riesgo;Redibujar();break;
@@ -185,18 +198,28 @@ public partial class GuardiaFC:MonoBehaviour {
     }
     void Update(){
         if(!sala)return;
-        bool vr=XRSettings.isDeviceActive; if(mandos.gameObject.activeSelf!=vr){mandos.gameObject.SetActive(vr);Transformar();} controlesVR.gameObject.SetActive(consultaAbierta && !habitat);laser.enabled=vr&&!habitat;
+        bool vr=XRSettings.isDeviceActive;
+        bool mostrarConsola=vr&&!habitat;
+        if(mandos.gameObject.activeSelf!=mostrarConsola){mandos.gameObject.SetActive(mostrarConsola);Transformar();}
+        laser.enabled=mostrarConsola;
         if(vr){
             ActualizarVR();
             if(informeEjercicio==null){ActualizarAmbiente(Time.deltaTime,true);ActualizarEjercicio(Time.deltaTime);}
             return;
         }
         OcultarManosVR();
+        if(panelOperativoVR)panelOperativoVR.gameObject.SetActive(false);
         var kb=Keyboard.current;var ms=Mouse.current;
         if(informeEjercicio!=null){ControlInformePC(kb);return;}
         if(kb==null||ms==null){ActualizarAmbiente(Time.deltaTime,false);ActualizarEjercicio(Time.deltaTime);return;}
+        if(!habitat&&kb.jKey.wasPressedThisFrame){mostrarMisionesAtlas=!mostrarMisionesAtlas;return;}
+        if(habitat&&ControlOperativoPC(kb))
+        {
+            ControlRescatePC(false, Time.deltaTime);
+            ActualizarAmbiente(Time.deltaTime,false);ActualizarEjercicio(Time.deltaTime);return;
+        }
         if(kb.escapeKey.wasPressedThisFrame){if(cargandoTerreno){peticionTerreno++;CancelarAvisoTerreno();return;}if(habitat)FinalizarEjercicio();else if(seleccion!=null)CerrarFicha();else if(consultaAbierta)MostrarConsulta(false);else {ModoLibre(!libre);if(!libre)CamaraMesa();}return;}
-        if(!habitat && !libre && kb.tabKey.wasPressedThisFrame) MostrarConsulta(!consultaAbierta);
+        if(!habitat&&!libre&&kb.tabKey.wasPressedThisFrame)filtrosAtlas=!filtrosAtlas;
         if(habitat&&kb.mKey.wasPressedThisFrame)minimapaOculto=!minimapaOculto;
         if(habitat&&(kb.eKey.wasPressedThisFrame||kb.rKey.wasPressedThisFrame)){FinalizarEjercicio(kb.rKey.wasPressedThisFrame);return;}
         if(habitat)MandosAmbiente(kb);
@@ -207,9 +230,10 @@ public partial class GuardiaFC:MonoBehaviour {
             bool lleva=habitat&&habitat.LlevaAnimal;
             bool correr = habitat && !lleva && kb.leftShiftKey.isPressed;
             Vector3 antes = sala.puesto.position;
-            Mover(Vector2.ClampMagnitude(eje,1),sala.puesto.rotation,habitat?(lleva?3.2f:correr?10.5f:4.2f):2.4f);
+            Mover(Vector2.ClampMagnitude(eje,1),sala.puesto.rotation,habitat?(lleva?3.2f:correr?7.2f:4.2f)*RitmoPorExposicion():2.4f);
             CamaraEscritorio(sala.puesto.position - antes, eje, correr);
             if(habitat){
+                TomarSuministro(kb.gKey.wasPressedThisFrame,sala.vista.transform);
                 ControlRescatePC(kb.qKey.wasPressedThisFrame,Time.deltaTime);
                 if(habitat.LlevaAnimal)OcultarHerramientas();
                 else ControlHerramientasPC(kb.digit1Key.wasPressedThisFrame,kb.digit2Key.wasPressedThisFrame,ms.leftButton.isPressed,Time.deltaTime);
@@ -218,7 +242,7 @@ public partial class GuardiaFC:MonoBehaviour {
             }else Pick(new Ray(sala.vista.transform.position,sala.vista.transform.forward),ms.leftButton.wasPressedThisFrame,false);
         }else{
             if(kb.homeKey.wasPressedThisFrame) RestablecerVista();
-            Vector2 pos=ms.position.ReadValue();if(SobrePanel(pos))return;
+            Vector2 pos=ms.position.ReadValue();if(SobrePanel(pos)){focoEnMira=null;return;}
             if(ms.scroll.ReadValue().y!=0)Zoom(ms.scroll.ReadValue().y>0?1.13f:.885f);
             if(ms.rightButton.isPressed){azimut+=delta.x*.35f;inclinacion=Mathf.Clamp(inclinacion-delta.y*.25f,5,86);Transformar();}
             if(ms.middleButton.isPressed){pan=Vector3.ClampMagnitude(pan-new Vector3(delta.x,delta.y,0)*(.0035f/zoom),1.4f);Transformar();}
@@ -241,14 +265,24 @@ public partial class GuardiaFC:MonoBehaviour {
             prevVolver=back;previo=click;
             return;
         }
-        Mover(caminar.ReadValue<Vector2>(),sala.vista.transform.rotation,habitat?(habitat.LlevaAnimal?3.15f:4):1.8f);
+        Mover(caminar.ReadValue<Vector2>(),sala.vista.transform.rotation,habitat?(habitat.LlevaAnimal?3.15f:4)*RitmoPorExposicion():1.8f);
         float x=girar.ReadValue<Vector2>().x;if(!snap&&Mathf.Abs(x)>.7f)sala.puesto.Rotate(Vector3.up,Mathf.Sign(x)*30);snap=Mathf.Abs(x)>.5f;
         if(back&&!prevVolver){if(cargandoTerreno){peticionTerreno++;CancelarAvisoTerreno();}else if(habitat)FinalizarEjercicio();else if(seleccion!=null)CerrarFicha();else if(consultaAbierta)MostrarConsulta(false);else RestablecerVista();}prevVolver=back;
         if(habitat&&informeEjercicio==null){
-            ControlRescateVR(izquierda,Time.deltaTime);
-            bool agarre=mano.TryGetFeatureValue(XRFeatures.gripButton,out bool pulsado)&&pulsado;
-            if(habitat.LlevaAnimal)OcultarHerramientas();
-            else ControlHerramientasVR(click,agarre,Time.deltaTime);
+            if(ControlOperativoVR(izquierda,mano,click))
+            {
+                habitat.ActualizarRescate(Time.deltaTime,sala.vista.transform.position,
+                    manoIzquierda!=null&&manoIzquierda.raiz.gameObject.activeInHierarchy?manoIzquierda.raiz:sala.vista.transform,
+                    manoIzquierda!=null&&manoIzquierda.raiz.gameObject.activeInHierarchy,manoDerecha?.raiz);
+                ActualizarBrazosRescate(true);
+            }
+            else
+            {
+                ControlRescateVR(izquierda,Time.deltaTime);
+                bool agarre=mano.TryGetFeatureValue(XRFeatures.gripButton,out bool pulsado)&&pulsado;
+                if(habitat.LlevaAnimal)OcultarHerramientas();
+                else ControlHerramientasVR(click,agarre,Time.deltaTime);
+            }
         }
         if(!habitat&&mano.TryGetFeatureValue(XRFeatures.devicePosition,out pos)&&mano.TryGetFeatureValue(XRFeatures.deviceRotation,out rot))
             Pick(new Ray(sala.puesto.TransformPoint(pos+offset),sala.puesto.rotation*rot*Vector3.forward),click&&!previo,true);

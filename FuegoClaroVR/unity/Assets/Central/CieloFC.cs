@@ -37,6 +37,11 @@ public partial class GuardiaFC
         Color nube=Color.Lerp(new Color(1f,.72f,.52f),cieloNube,dia);
         nube=Color.Lerp(nube,new Color(.045f,.062f,.119f),noche);
         nube=Color.Lerp(nube,new Color(.35f,.42f,.48f)*Mathf.Lerp(1,.29f,noche),lluvia*.80f);
+        float humo=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.08f,.88f,humoCercano))*(movimientoReducido?.64f:1);
+        Color naranja=Color.Lerp(new Color(.88f,.385f,.17f),new Color(.36f,.148f,.077f),noche);
+        horizonte=Color.Lerp(horizonte,naranja,humo*.84f);
+        cenit=Color.Lerp(cenit,naranja*.73f,humo*.55f);
+        nube=Color.Lerp(nube,naranja*.82f,humo*.73f);
         float fase=(h-6)*Mathf.PI/12;
         var sol=new Vector3(Mathf.Cos(fase),Mathf.Sin(fase)*.85f,.31f).normalized;
         cieloPaisaje.SetColor("_Cenit",cenit);
@@ -48,12 +53,14 @@ public partial class GuardiaFC
         cieloPaisaje.SetVector("_VientoCielo",new Vector4(climaActual.Viento.x,climaActual.Viento.y,0,0));
         Color luz=Color.Lerp(new Color(.76f,.52f,.42f),Color.white,dia);
         luz=Color.Lerp(luz,new Color(.12f,.185f,.32f),noche);
+        luz=Color.Lerp(luz,Color.Lerp(new Color(.87f,.61f,.42f),new Color(.35f,.17f,.12f),noche),humo*.67f);
         luz*=1-lluvia*.34f;
         biomaMat.SetColor("_AmbienteBioma",luz);
         biomaMat.SetColor("_Bruma",horizonte);
         biomaMat.SetVector("_VientoTerreno",new Vector4(climaActual.Viento.x,climaActual.Viento.y,0,0));
         bool isla=habitat.region==4;
-        biomaMat.SetVector("_DistBruma",new Vector4(Mathf.Lerp(isla?170:112,42, lluvia),Mathf.Lerp(isla?720:495,232,lluvia),0,0));
+        biomaMat.SetVector("_DistBruma",new Vector4(Mathf.Lerp(Mathf.Lerp(isla?170:112,42,lluvia),9,humo),
+            Mathf.Lerp(Mathf.Lerp(isla?720:495,232,lluvia),60,humo),0,0));
         habitat.AmbienteDelAgua(luz,horizonte);
     }
 

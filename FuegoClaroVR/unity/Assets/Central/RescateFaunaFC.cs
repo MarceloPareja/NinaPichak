@@ -38,6 +38,11 @@ public partial class PaisajeFC
     internal bool LlevaAnimal=>aCargo!=null;
     internal AnimalVisualFC AnimalEnBrazos=>aCargo?.modelo;
     internal float ApoyoEnBrazos=>aCargo?.cargaVisual??0;
+    internal bool BuscarRefugio(out Vector2 refugio)
+    {
+        refugio=centroResguardo;
+        return resguardoListo;
+    }
 
     bool EnResguardo(Vector2 p,float margen=0)=>resguardoListo&&(p-centroResguardo).sqrMagnitude<
         (radioResguardo+margen)*(radioResguardo+margen);
@@ -45,27 +50,33 @@ public partial class PaisajeFC
     void SituarResguardo()
     {
         if(!hayFuego)return;
-        for(int tamaño=0;tamaño<4;tamaño++)
+        var viento=MeteorologiaFC.Regional(region,semilla).Viento.normalized;
+        Vector2 lejos=(Inicio-claroFuego).normalized;
+        float mejor=float.PositiveInfinity;
+        for(int tamaño=0;tamaño<3&&!resguardoListo;tamaño++)
         {
-            radioResguardo=6.2f-tamaño*.70f;
-            for(int i=0;i<19;i++)
+            float radio=6.2f-tamaño*.75f;
+            for(int anillo=0;anillo<12;anillo++)
+            for(int i=0;i<24;i++)
             {
-                float a=i*2.39996f;
-                Vector2 p=Inicio+new Vector2(Mathf.Cos(a),Mathf.Sin(a))*(i==0?0:i<10?5.7f:11.6f);
-                if((p-claroFuego).sqrMagnitude<19*19)continue;
+                Vector2 p=Inicio+RotarRumbo(lejos,i*15f)*(anillo*5f);
+                Vector2 desdeFuego=p-claroFuego;
+                if(desdeFuego.magnitude<43f+radio||(TieneBase&&(p-PlanoDeBase).magnitude<radio+4))continue;
                 float h=Piso(p.x,p.y);
                 if(!TierraParaAnimal(p,h))continue;
                 bool sitio=true;
-                for(int j=0;j<12;j++)
+                for(int j=0;j<16;j++)
                 {
-                    float b=j*Mathf.PI/6;
-                    Vector2 borde=p+new Vector2(Mathf.Cos(b),Mathf.Sin(b))*radioResguardo;
+                    float b=j*Mathf.PI/8;
+                    Vector2 borde=p+new Vector2(Mathf.Cos(b),Mathf.Sin(b))*(radio+.65f);
                     float y=Piso(borde.x,borde.y);
-                    if(!TierraParaAnimal(borde,y)||Mathf.Abs(y-h)>2.3f){sitio=false;break;}
+                    if(!TierraParaAnimal(borde,y)||Mathf.Abs(y-h)>1.95f){sitio=false;break;}
                 }
                 if(!sitio)continue;
-                centroResguardo=p;resguardoListo=true;
-                return;
+                float aSotavento=Mathf.Max(0,Vector2.Dot(viento,desdeFuego.normalized));
+                float coste=(p-Inicio).magnitude+aSotavento*33+Mathf.Abs(h-Piso(Inicio.x,Inicio.y))*2.6f;
+                if(coste>=mejor)continue;
+                mejor=coste;centroResguardo=p;radioResguardo=radio;resguardoListo=true;
             }
         }
     }
@@ -80,6 +91,7 @@ public partial class PaisajeFC
     {
         if(!resguardoListo)return;
         Color vivo=new Color(.23f,.86f,.66f),tierra=new Color(.45f,.43f,.31f);
+        ManchaSuelo(centroResguardo.x,centroResguardo.y,radioResguardo,34,new Color(.40f,.46f,.39f),.12f);
         const int segmentos=42;
         for(int i=0;i<segmentos;i++)
         {

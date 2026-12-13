@@ -33,7 +33,8 @@ public partial class PaisajeFC
 
     float Combustible(Vector2 p,float h)
     {
-        if(p.sqrMagnitude>=Radio*Radio||EnAgua(p.x,p.y,h)||EnEdificio(p.x,p.y)||EnResguardo(p,4.2f)||h<.52f)return 0;
+        if(p.sqrMagnitude>=Radio*Radio||EnAgua(p.x,p.y,h)||EnEdificio(p.x,p.y)||EnResguardo(p,15f)||
+            (TieneBase&&(p-PlanoDeBase).sqrMagnitude<11*11)||h<.52f)return 0;
         float manchas=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.21f,.80f,Ruido(p.x,p.y,27f)));
         float carga=region==3?Mathf.Lerp(.32f,.89f,manchas):region==2?Mathf.Lerp(.20f,.79f,manchas):Mathf.Lerp(.14f,.75f,manchas);
         if(region==4 && CostaIsla(p.x,p.y)<16)carga*=.13f;

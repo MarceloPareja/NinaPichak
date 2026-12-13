@@ -1,131 +1,238 @@
-using System.Linq;
 using UnityEngine;
 
-public partial class GuardiaFC {
-    float AnchoPanel=>Mathf.Clamp(Screen.width*.22f,245,365);
+public partial class GuardiaFC
+{
+    float AnchoPanel=>Mathf.Clamp(Screen.width*.225f,239,315);
+    Rect MarcoAtlasPC=>new Rect(16,16,AnchoPanel,Mathf.Min(Screen.height-32,720));
+    Rect BarraAtlasPC=>new Rect((Screen.width-Mathf.Min(490,Screen.width-32))*.5f,Screen.height-98,
+        Mathf.Min(490,Screen.width-32),82);
+    bool AbrirInspectorAtlas=>seleccion!=null||(riesgo&&!string.IsNullOrEmpty(detalle));
     Vector2 scroll;
-    GUIStyle fichaRecorrido;
+    bool mostrarMisionesAtlas,filtrosAtlas;
+    DeteccionFC focoEnMira;
+    Transform controlesVR,selectorMisionesVR;
+    TextMesh estadoDatosVR;
     static readonly Color Cian=new Color(.35f,.94f,.87f);
-        void Marco(){
-        // Enmarcar la proyección sin tapar las crestas ni superponer rótulos al mapa.
-        foreach(Transform t in transform)if(t.name=="Rotulo FUEGO CLARO" || t.name.StartsWith("Rotulo CENTRAL DE OPERACIONES"))t.gameObject.SetActive(false);
-        sala.lectura.transform.position=new Vector3(3.32f,2.56f,1.35f);sala.lectura.characterSize*=.80f;
-        sala.fuente.transform.position=new Vector3(3.32f,2.9f,1.35f);sala.fuente.characterSize*=.86f;
-        var bastidor=Nodo("Marco luminoso del atlas",transform);
-        var mat=sala.Tinta("56CCBF");
-        for(int i=0;i<4;i++){
-            var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name="Guía de proyección";go.transform.SetParent(bastidor,false);
-            bool vertical=i<2;go.transform.localPosition=vertical?new Vector3(i==0?-2.35f:2.62f,2.25f,1.95f):new Vector3(.135f,i==2?1.01f:3.49f,1.95f);
-            go.transform.localScale=vertical?new Vector3(.012f,2.48f,.012f):new Vector3(4.97f,.012f,.012f);go.GetComponent<Renderer>().sharedMaterial=mat;Destroy(go.GetComponent<Collider>());
+    static readonly Color FondoAtlas=new Color(.027f,.077f,.106f,.98f);
+    static readonly Color MarcoPantalla=new Color(.18f,.36f,.42f,1);
+
+    void Marco()
+    {
+        foreach(Transform t in transform)
+        {
+            string objeto=t.name;
+            var r=t.GetComponent<Renderer>();
+            if(objeto=="Rotulo FUEGO CLARO"||objeto.StartsWith("Rotulo CENTRAL DE OPERACIONES")||
+                objeto=="Océano Pacífico"||objeto.StartsWith("Meridiano")||objeto.StartsWith("Paralelo"))
+            {
+                t.gameObject.SetActive(false);
+                continue;
+            }
+            if(!r)continue;
+            if(objeto.StartsWith("Muro"))r.sharedMaterial=sala.Tinta("172936");
+            else if(objeto=="Suelo"||objeto=="Techo")r.sharedMaterial=sala.Tinta("121F29");
+            else if(objeto=="Canto de mesa"||objeto=="Pie de mesa")r.sharedMaterial=sala.Tinta("1B3340");
+            else if(objeto=="Franja de guardia"||objeto=="Luminaria")r.sharedMaterial=sala.Tinta("49A4A5");
+            else if(objeto=="Armario de dotación"||objeto=="Puerta")r.sharedMaterial=sala.Tinta("36505D");
+            else if(objeto=="Tirador")r.sharedMaterial=sala.Tinta("70ADA9");
+            else if(objeto=="Rejilla")r.sharedMaterial=sala.Tinta("172F3B");
+        }
+        sala.lectura.transform.position=new Vector3(2.05f,2.25f,4.57f);
+        sala.fuente.transform.position=new Vector3(2.05f,2.73f,4.57f);
+        sala.lectura.characterSize*=.77f;sala.fuente.characterSize*=.83f;
+        var raiz=Nodo("Arquitectura de la central",transform);
+        var oscuro=sala.Tinta("11222D");var luz=sala.Tinta("54B5B1");
+        PiezaEquipo(raiz,PrimitiveType.Cube,new Vector3(0,2.84f,4.59f),new Vector3(6.60f,2.75f,.13f),Quaternion.identity,oscuro);
+        for(int i=-1;i<=1;i+=2)
+        {
+            PiezaEquipo(raiz,PrimitiveType.Cube,new Vector3(i*3.20f,2.90f,4.50f),new Vector3(.027f,2.40f,.04f),Quaternion.identity,luz);
+            PiezaEquipo(raiz,PrimitiveType.Cube,new Vector3(i*2.29f,1.02f,-1.50f),new Vector3(.16f,.027f,.085f),Quaternion.identity,luz);
+            PiezaEquipo(raiz,PrimitiveType.Cube,new Vector3(i*1.82f,.86f,-1.60f),new Vector3(.77f,.021f,.04f),Quaternion.identity,luz);
         }
     }
-    Transform controlesVR;
-    void CrearMandos(){
-        controlesVR=Nodo("Consultas VR",mandos);
-        string[] cmds={"REGION","RIESGO","PLAZO","ZOOM+","ZOOM-","GIRAR","INCLINAR","ANTERIOR","SIGUIENTE","TERRENO","NUEVO","CENTRAR","CENITAL","ACTUALIZAR","WEB"};
-        string[] labels={"Región","Riesgo","Horizonte","Ampliar","Reducir","Girar","Inclinar","Anterior","Siguiente","Mapa original","Otra semilla","Centrar","Cenital","Actualizar","Web Fuego Claro"};
-        for(int i=0;i<cmds.Length;i++){
-            var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name="Orden_"+cmds[i];go.transform.SetParent(controlesVR,false);
-            go.transform.localPosition=new Vector3(-2.18f+(i%2)*.55f,2.21f-(i/2)*.165f,-.92f);go.transform.localScale=new Vector3(.53f,.15f,.055f);
-            go.GetComponent<Renderer>().sharedMaterial=sala.Tinta(i>=9?"895639":"17434B");
-            var text=Nodo(labels[i],controlesVR);text.localPosition=go.transform.localPosition+Vector3.back*.033f;
-            var t=text.gameObject.AddComponent<TextMesh>();t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");t.GetComponent<Renderer>().sharedMaterial=t.font.material;
-            t.fontSize=48;t.characterSize=.019f;t.anchor=TextAnchor.MiddleCenter;t.color=Cian;t.text=labels[i];
-        }
+
+    TextMesh RotuloCentral(Transform padre,string texto,Vector3 pos,float talla,Color color)
+    {
+        var rotulo=TextoFichaVR(texto,Vector3.zero,talla);
+        rotulo.transform.SetParent(padre,false);
+        rotulo.transform.localPosition=pos;
+        rotulo.color=color;
+        return rotulo;
     }
+
+    void CrearMandos()
+    {
+        var consola=Nodo("Consola del atlas RV",mandos);
+        consola.localPosition=new Vector3(-2.22f,2.36f,-1.30f);
+        var fondo=sala.Tinta("152B36");
+        PiezaEquipo(consola,PrimitiveType.Cube,new Vector3(0,-.075f,.025f),new Vector3(1.51f,1.40f,.045f),Quaternion.identity,fondo);
+        RotuloCentral(consola,"FUEGO CLARO",new Vector3(0,.51f,-.037f),.019f,Color.white);
+        BotonAtlasVR(consola,"ATLAS_MAPA","Atlas",new Vector3(-.365f,.34f,0),.65f,"285665");
+        BotonAtlasVR(consola,"ATLAS_MISIONES","Misiones",new Vector3(.365f,.34f,0),.65f,"356A61");
+        controlesVR=Nodo("Cartografía y capas",consola);
+        BotonAtlasVR(controlesVR,"CAPA_FOCOS","Focos",new Vector3(-.365f,.18f,0),.65f,"24505A");
+        BotonAtlasVR(controlesVR,"CAPA_RIESGO","Riesgo",new Vector3(.365f,.18f,0),.65f,"24505A");
+        for(int i=0;i<5;i++)
+            BotonAtlasVR(controlesVR,"ZONA_"+i,EtiquetaRegion(i),new Vector3(-.47f+i%3*.47f,.02f-i/3*.144f,0),.426f,"223E4B");
+        BotonAtlasVR(controlesVR,"PLAZO","Horizonte",new Vector3(.47f,-.124f,0),.426f,"285665");
+        BotonAtlasVR(controlesVR,"CENTRAR","Centrar",new Vector3(-.47f,-.30f,0),.426f,"223E4B");
+        BotonAtlasVR(controlesVR,"ZOOM+","Zoom +",new Vector3(0,-.30f,0),.426f,"223E4B");
+        BotonAtlasVR(controlesVR,"ZOOM-","Zoom −",new Vector3(.47f,-.30f,0),.426f,"223E4B");
+        BotonAtlasVR(controlesVR,"TERRENO","Explorar la región",new Vector3(-.365f,-.47f,0),.65f,"285665");
+        BotonAtlasVR(controlesVR,"ACTUALIZAR","Actualizar datos",new Vector3(.365f,-.47f,0),.65f,"223E4B");
+        BotonAtlasVR(controlesVR,"ANTERIOR","‹ Focos",new Vector3(-.365f,-.607f,0),.65f,"223E4B");
+        BotonAtlasVR(controlesVR,"SIGUIENTE","Focos ›",new Vector3(.365f,-.607f,0),.65f,"223E4B");
+        selectorMisionesVR=Nodo("Selector de misiones RV",consola);
+        for(int i=1;i<=4;i++)
+            BotonAtlasVR(selectorMisionesVR,"MISION_"+i,EtiquetaRegion(i)+"  ·  "+MisionGuiadaFC.Resumenes[i],
+                new Vector3(0,.15f-(i-1)*.175f,0),1.36f,"245952",.012f);
+        estadoDatosVR=RotuloCentral(consola,"",new Vector3(0,-.724f,-.034f),.011f,Cian);
+        MostrarMenuAtlasVR(false);
+    }
+
+    void BotonAtlasVR(Transform padre,string comando,string etiqueta,Vector3 punto,float ancho,string tinta,float talla=.0127f)
+    {
+        var go=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name="Orden_"+comando;go.transform.SetParent(padre,false);
+        go.transform.localPosition=punto;go.transform.localScale=new Vector3(ancho,.120f,.044f);
+        go.GetComponent<Renderer>().sharedMaterial=sala.Tinta(tinta);
+        RotuloCentral(padre,etiqueta,punto+Vector3.back*.031f,talla,Color.white);
+    }
+
+    void MostrarMenuAtlasVR(bool misiones)
+    {
+        controlesVR.gameObject.SetActive(!misiones);
+        selectorMisionesVR.gameObject.SetActive(misiones);
+    }
+
+    static string EtiquetaRegion(int nivel)=>nivel==4?"Galápagos":nombres[nivel];
     void RectColor(Rect r,Color c){var prev=GUI.color;GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=prev;}
-    void Etiqueta(string texto,int size,Color color,bool bold=false){
+    void Etiqueta(string texto,int size,Color color,bool bold=false)
+    {
         var sty=new GUIStyle(GUI.skin.label){fontSize=size,wordWrap=true,fontStyle=bold?FontStyle.Bold:FontStyle.Normal};
         sty.normal.textColor=color;GUILayout.Label(texto,sty);
     }
-    bool Boton(string texto,bool activo=false){
-        var old=GUI.backgroundColor;GUI.backgroundColor=activo?new Color(.12f,.75f,.66f):new Color(.22f,.36f,.40f);
-        bool clic=GUILayout.Button(texto,GUILayout.MinHeight(26));GUI.backgroundColor=old;return clic;
-    }
-    void OnGUI(){
+
+    bool Boton(string texto,bool activo=false)=>BotonOperativo(texto,activo);
+
+    void OnGUI()
+    {
         if(!sala||UnityEngine.XR.XRSettings.isDeviceActive)return;
         if(informeEjercicio!=null){DibujarInforme();return;}
         if(cargandoTerreno)GUI.Box(new Rect((Screen.width-250)/2,16,250,36),mensajeTerreno);
-        if(habitat||libre){
-            if(habitat)
-            {
-                DibujarFichaRecorrido();
-                DibujarMinimapa();
-                DibujarHerramienta();
-            }
-            else
-            {
-                GUI.Box(new Rect(16,16,Mathf.Min(580,Screen.width-32),45),"Sala de operaciones   ·   WASD caminar   ·   Clic seleccionar   ·   Esc al atlas");
-                GUI.Label(new Rect(Screen.width/2-5,Screen.height/2-10,25,24),"+");
-            }
-            return;
-        }
-        if (!consultaAbierta)
+        if(habitat)
         {
-            if (GUI.Button(RectAcceso, "Consultar datos  ·  Tab")) MostrarConsulta(true);
-            DibujarFicha();
+            if(pantallaOperativa==PantallaOperativa.Cerrada)DibujarMinimapa();
+            DibujarOperacion();return;
+        }
+        if(libre)
+        {
+            EscribirOperacion(new Rect(14,14,540,25),"Sala de operaciones · WASD caminar · Esc volver al atlas",16,Color.white);
             return;
         }
-        float w=AnchoPanel;var panel=new Rect(12,12,w,Screen.height-24);
-        RectColor(panel,new Color(.017f,.067f,.087f,.97f));RectColor(new Rect(12,12,w,3),Cian);
-        GUILayout.BeginArea(new Rect(25,23,w-26,Screen.height-46));scroll=GUILayout.BeginScrollView(scroll);
-        Etiqueta("FUEGO CLARO   /   ECUADOR",11,Cian,true);GUILayout.BeginHorizontal();Etiqueta("Atlas",25,Color.white,true);GUILayout.FlexibleSpace();if(Boton("Cerrar"))MostrarConsulta(false);GUILayout.EndHorizontal();
-        GUILayout.Space(5);GUILayout.BeginHorizontal();if(Boton("Detecciones",!riesgo)&&riesgo)Orden("RIESGO");if(Boton("Predicción",riesgo)&&!riesgo)Orden("RIESGO");GUILayout.EndHorizontal();
-        Etiqueta("SECCIÓN",11,Cian,true);GUILayout.BeginHorizontal();for(int i=0;i<3;i++)if(Boton(nombres[i],region==i))Enfocar(i);GUILayout.EndHorizontal();
-        GUILayout.BeginHorizontal();for(int i=3;i<5;i++)if(Boton(nombres[i],region==i))Enfocar(i);GUILayout.EndHorizontal();
-        if(riesgo){
-            Etiqueta("Horizonte del modelo",15,Color.white,true);GUILayout.BeginHorizontal();
-            for(int i=0;i<capas.Length;i++)if(Boton(capas[i].days+" d",horizonte==i)){horizonte=i;detalle="";Redibujar();}
-            GUILayout.EndHorizontal();Etiqueta("Emitido "+capas[horizonte].date+" · celdas de 0,1°",12,Color.white);
-            foreach(string s in new[]{"Bajo","Medio","Alto","Extremo"})Etiqueta("■  "+s,13,RelieveFC.Nivel(s),true);
-            Etiqueta("Gris · sin dato. Pulsa una celda para ver su probabilidad.",12,Color.white); if(Boton(consulta?"Consultando…":"Actualizar predicción"))Orden("ACTUALIZAR");
-        }else{
-            GUILayout.BeginHorizontal();foreach(string s in new[]{"TODOS","VIIRS","MODIS"})if(Boton(s,sensor==s))Orden(s);GUILayout.EndHorizontal();
-            Etiqueta(sala.fuente.text,12,Color.white);GUILayout.BeginHorizontal();
-            if(Boton("‹"))Orden("ANTERIOR");GUILayout.Label((pagina+1)+" / "+Mathf.Max(1,Mathf.CeilToInt(lista.Count/(float)PorPagina)),GUILayout.Width(70));if(Boton("›"))Orden("SIGUIENTE");GUILayout.EndHorizontal();
-            if(Boton(consulta?"Consultando…":"Actualizar sección desde la API"))Orden("ACTUALIZAR");
-        }
-        if(seleccion==null && detalle.Length>0)Etiqueta(detalle,14,new Color(1,.84f,.51f),true);if(estado.Length>0)Etiqueta(estado,11,Color.white);
-        GUILayout.Space(6);Etiqueta("PROYECTOR",11,Cian,true);
-        GUILayout.BeginHorizontal();if(Boton("−"))Orden("ZOOM-");if(Boton("Centrar"))Orden("CENTRAR");if(Boton("+"))Orden("ZOOM+");GUILayout.EndHorizontal();
-        GUILayout.BeginHorizontal();
-        if(Boton("↶"))Orden("IZQUIERDA");
-        if(Boton("Cenital"))Orden("CENITAL");
-        if(Boton("↷"))Orden("GIRAR");
-        GUILayout.EndHorizontal();
-        Etiqueta("Rueda · zoom   /   Derecho · girar\nCentral · desplazar   /   Inicio · centrar",12,Color.white);
-        if(region>0 && Boton("Mapa original · "+nombres[region]))Entrar(false);
-        if(Boton("Abrir Fuego Claro en el navegador"))Orden("WEB");
-        if(Boton("Recorrer la sala"))ModoLibre(true);
-        if(!riesgo){GUILayout.Space(6);Etiqueta("DETECCIONES EN PANTALLA",11,Cian,true);
-            foreach(var d in lista.Skip(pagina*PorPagina).Take(PorPagina))if(Boton(d.province+"  ·  "+d.acq_date,seleccion==d))Elegir(d);}
-        GUILayout.EndScrollView();GUILayout.EndArea();DibujarFicha();
+        DibujarCentralAtlas();
     }
 
-    void DibujarFichaRecorrido()
+    void DibujarCentralAtlas()
     {
-        if(fichaRecorrido==null)
-            fichaRecorrido=new GUIStyle(GUI.skin.box){wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(10,10,7,7)};
-        string sitio=focoDelTerreno!=null?focoDelTerreno.province+" · "+focoDelTerreno.acq_date:habitat.PuntoDeInteres;
-        string variante=focoDelTerreno==null&&varianteTerreno!=0?"Variante regional":habitat.NombreVariante;
-        string agua=string.IsNullOrEmpty(habitat.AguaDelEscenario)?"":" · "+habitat.AguaDelEscenario;
-        string texto=$"{nombres[habitat.region]}   /   {sitio} · {PaisajeFC.Radio} m\n"
-            +$"{variante} · {habitat.FuenteRelieve} · {habitat.ElevacionFoco:F0} m{agua}\n"
-            +TextoAmbiente()+"\n"
-            +$"{habitat.SectoresArdiendo} sectores con fuego · Linterna {(linternaActiva?"encendida":"apagada")}\n"
-            +"WASD caminar · Shift correr · M mapa\nT hora · C clima · F linterna";
-        float ancho=Mathf.Min(580,Screen.width-32);
-        bool abajo=!minimapaOculto && Screen.width<700;
-        if(!minimapaOculto&&!abajo)ancho=Mathf.Min(ancho,Screen.width-LadoMinimapa-54);
-        float alto=fichaRecorrido.CalcHeight(new GUIContent(texto),ancho);
-        GUI.Box(new Rect(16,abajo?Screen.height-alto-16:16,ancho,alto),texto,fichaRecorrido);
+        var rect=MarcoAtlasPC;
+        RectColor(rect,FondoAtlas);
+        RectColor(new Rect(rect.x,rect.y,rect.width,3),Cian);
+        GUILayout.BeginArea(new Rect(rect.x+11,rect.y+11,rect.width-22,rect.height-21));
+        scroll=GUILayout.BeginScrollView(scroll);
+        Etiqueta("FUEGO CLARO",14,Cian,true);
+        Etiqueta("Central de riesgos",25,Color.white,true);
+        GUILayout.Space(7);
+        GUILayout.BeginHorizontal();
+        if(BotonOperativo("Atlas",!mostrarMisionesAtlas))mostrarMisionesAtlas=false;
+        if(BotonOperativo("Misiones",mostrarMisionesAtlas))mostrarMisionesAtlas=true;
+        GUILayout.EndHorizontal();
+        GUILayout.Space(10);
+        if(mostrarMisionesAtlas)DibujarCatalogoMisiones();
+        else DibujarFiltrosAtlas();
+        GUILayout.EndScrollView();GUILayout.EndArea();
+        DibujarBarraAtlas();
+        if(AbrirInspectorAtlas)DibujarFicha();
+    }
+
+    void DibujarCatalogoMisiones()
+    {
+        for(int i=1;i<=4;i++)
+        {
+            Etiqueta(EtiquetaRegion(i),14,Cian,true);
+            if(BotonOperativo(MisionGuiadaFC.Titulos[i]))IniciarMision(i);
+            Etiqueta(MisionGuiadaFC.Resumenes[i],13,TextoSuave);
+            GUILayout.Space(8);
+        }
+    }
+
+    void DibujarFiltrosAtlas()
+    {
+        GUILayout.BeginHorizontal();
+        if(BotonOperativo("Focos",!riesgo))Orden("CAPA_FOCOS");
+        if(BotonOperativo("Riesgo",riesgo))Orden("CAPA_RIESGO");
+        GUILayout.EndHorizontal();
+        GUILayout.Space(7);
+        Etiqueta("Región",15,Color.white,true);
+        GUILayout.BeginHorizontal();
+        for(int i=0;i<3;i++)if(BotonOperativo(EtiquetaRegion(i),region==i))Enfocar(i);
+        GUILayout.EndHorizontal();
+        GUILayout.BeginHorizontal();
+        for(int i=3;i<5;i++)if(BotonOperativo(EtiquetaRegion(i),region==i))Enfocar(i);
+        GUILayout.EndHorizontal();
+        GUILayout.Space(9);
+        if(riesgo)
+        {
+            Etiqueta("Horizonte de predicción",15,Color.white,true);
+            GUILayout.BeginHorizontal();
+            for(int i=0;i<capas.Length;i++)
+                if(BotonOperativo(capas[i].days+" d",horizonte==i)){horizonte=i;Redibujar();}
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            foreach(string nivel in new[]{"Bajo","Medio","Alto","Extremo"})Etiqueta(nivel,12,RelieveFC.Nivel(nivel),true);
+            GUILayout.EndHorizontal();
+            Etiqueta("Clic en el terreno para ver el riesgo estimado.",13,TextoSuave);
+        }
+        else
+        {
+            Etiqueta("Detecciones · "+lista.Count,15,Color.white,true);
+            GUILayout.BeginHorizontal();
+            if(BotonOperativo("Anterior"))Orden("ANTERIOR");
+            if(BotonOperativo("Siguiente"))Orden("SIGUIENTE");
+            GUILayout.EndHorizontal();
+            Etiqueta($"Página {pagina+1} de {Mathf.Max(1,Mathf.CeilToInt(lista.Count/(float)PorPagina))}",13,TextoSuave);
+            GUILayout.Space(5);
+            if(BotonOperativo(filtrosAtlas?"Ocultar filtros":"Filtrar por sensor",filtrosAtlas))filtrosAtlas=!filtrosAtlas;
+            if(filtrosAtlas)
+            {
+                GUILayout.BeginHorizontal();
+                foreach(string s in new[]{"TODOS","VIIRS","MODIS"})
+                    if(BotonOperativo(s,sensor==s))Orden(s);
+                GUILayout.EndHorizontal();
+            }
+        }
+        GUILayout.Space(7);
+        Etiqueta(sala.fuente.text,13,TextoSuave);
+        if(estado.Length>0)Etiqueta(estado,13,TextoSuave);
+        if(BotonOperativo(consulta?"Consultando…":"Actualizar datos"))Orden("ACTUALIZAR");
+        if(region>0&&BotonOperativo("Explorar terreno"))Entrar(false);
+        if(BotonOperativo("Abrir Fuego Claro web"))Orden("WEB");
+    }
+
+    void DibujarBarraAtlas()
+    {
+        var rect=BarraAtlasPC;
+        RectColor(rect,FondoAtlas);
+        RectColor(new Rect(rect.x,rect.y,rect.width,1),MarcoPantalla);
+        GUILayout.BeginArea(new Rect(rect.x+6,rect.y+4,rect.width-12,46));
+        GUILayout.BeginHorizontal();
+        if(BotonOperativo("−"))Zoom(.84f);
+        if(BotonOperativo("+"))Zoom(1.19f);
+        if(BotonOperativo("Cenital"))RestablecerVista(89f);
+        if(BotonOperativo("Centrar"))RestablecerVista();
+        GUILayout.EndHorizontal();GUILayout.EndArea();
+        string pista=focoEnMira==null?"Clic seleccionar · rueda zoom · clic derecho y arrastra para girar":
+            focoEnMira.province+" · "+focoEnMira.sensor+" · Clic para abrir la ficha";
+        EscribirOperacion(new Rect(rect.x+4,rect.y+56,rect.width-8,18),pista,13,TextoSuave,false,true);
     }
 }
-
-
-
-
-
-
-
-

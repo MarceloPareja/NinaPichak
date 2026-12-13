@@ -7,6 +7,13 @@ public partial class GuardiaFC
 
     void CamaraEscritorio(Vector3 desplazamiento, Vector2 direccion, bool correr)
     {
+        if(movimientoReducido)
+        {
+            intensidadPasos=0;
+            sala.vista.transform.localPosition=new Vector3(0,1.72f,0);
+            sala.vista.transform.localRotation=Quaternion.Euler(pitch,0,0);
+            return;
+        }
         bool caminando = desplazamiento.sqrMagnitude > .000001f;
         float objetivo = caminando ? 1 : 0;
         intensidadPasos = Mathf.MoveTowards(intensidadPasos, objetivo, Time.deltaTime * 6);

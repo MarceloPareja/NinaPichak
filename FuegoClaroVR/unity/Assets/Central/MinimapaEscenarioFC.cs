@@ -44,6 +44,7 @@ public partial class PaisajeFC
         }
         for(int i=0;i<=110;i++)PintarPlano(coloresMapa,Senda(i/110f),new Color32(218,197,130,255),0);
         PintarPlano(coloresMapa,puntoBarrio,new Color32(253,187,89,255),2);
+        if(TieneBase)PintarPlano(coloresMapa,PlanoDeBase,new Color32(148,228,255,255),2);
         if(hayPuente)PintarPlano(coloresMapa,new Vector2((puenteA+puenteB)*.5f,ZPuente),new Color32(247,208,149,255),2);
         PlanoMinimapa=new Texture2D(n,n,TextureFormat.RGBA32,false);
         PlanoMinimapa.name="Minimapa topográfico";
@@ -75,6 +76,11 @@ public partial class PaisajeFC
         if(materialHumo)Destroy(materialHumo);
         if(mallaSombra)Destroy(mallaSombra);
         if(materialSombra)Destroy(materialSombra);
+        if(aguaAerea)Destroy(aguaAerea);
+        if(mallaBalde)Destroy(mallaBalde);
+        if(materialSuministro)Destroy(materialSuministro);
+        if(mascaraGuardada)
+            foreach(var filtro in mascaraGuardada.GetComponentsInChildren<MeshFilter>(true))Destroy(filtro.sharedMesh);
         DestruirPropagacion();
         DestruirZanjas();
     }
@@ -93,9 +99,44 @@ public partial class GuardiaFC
 
     Vector2 MarcaJugador()
     {
-        Vector3 p=sala.puesto.position-habitat.transform.position;
+        return CoordenadaMinimapa(PosicionMision());
+    }
+
+    static Vector2 CoordenadaMinimapa(Vector2 p)
+    {
         return new Vector2(Mathf.InverseLerp(-PaisajeFC.Radio,PaisajeFC.Radio,p.x),
-            Mathf.InverseLerp(-PaisajeFC.Radio,PaisajeFC.Radio,p.z));
+            Mathf.InverseLerp(-PaisajeFC.Radio,PaisajeFC.Radio,p.y));
+    }
+
+    Rect VentanaMinimapa(Vector2 jugador)
+    {
+        if(misionGuiada==null)return new Rect(0,0,1,1);
+        Vector2 destino=destinoMisionVisible?CoordenadaMinimapa(destinoMision):jugador;
+        Vector2 distancia=destino-jugador;
+        float lado=Mathf.Clamp(Mathf.Max(Mathf.Abs(distancia.x),Mathf.Abs(distancia.y))+.135f,.26f,1);
+        Vector2 minimo=(destino+jugador)*.5f-Vector2.one*(lado*.5f);
+        return new Rect(Mathf.Clamp(minimo.x,0,1-lado),Mathf.Clamp(minimo.y,0,1-lado),lado,lado);
+    }
+
+    static Vector2 EnVentanaMinimapa(Vector2 uv,Rect ventana)
+        =>(uv-ventana.position)/ventana.width;
+
+    Texture2D IconoObjetivoMision()
+    {
+        if(romboMision)return romboMision;
+        const int n=28;
+        romboMision=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Rombo de objetivo guiado"};
+        var pixeles=new Color32[n*n];
+        for(int y=0;y<n;y++)
+        for(int x=0;x<n;x++)
+        {
+            float d=Mathf.Abs(x-13.5f)+Mathf.Abs(y-13.5f);
+            if(d>13f)continue;
+            if(d>9.5f)pixeles[y*n+x]=new Color32(21,27,32,255);
+            else if(d>5.8f||d<2.5f)pixeles[y*n+x]=new Color32(255,213,97,255);
+        }
+        romboMision.SetPixels32(pixeles);romboMision.Apply(false,true);
+        return romboMision;
     }
 
     Texture2D FlechaMinimapa()
@@ -121,32 +162,55 @@ public partial class GuardiaFC
         if(minimapaOculto || !habitat.PlanoMinimapa)return;
         if(etiquetaMapa==null)
         {
-            etiquetaMapa=new GUIStyle(GUI.skin.label){fontSize=10,fontStyle=FontStyle.Bold,richText=true};
+            etiquetaMapa=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold,richText=true};
         }
+        etiquetaMapa.fontSize=letrasGrandes?14:12;
+        etiquetaMapa.normal.textColor=new Color(.87f,.94f,.94f);
         float lado=LadoMinimapa;
-        var marco=new Rect(Screen.width-lado-26,16,lado+14,lado+54);
+        float yMapa=Screen.width<(letrasGrandes?622:592)?222:16;
+        bool guiada=misionGuiada!=null;
+        var marco=new Rect(Screen.width-lado-26,yMapa,lado+14,lado+(guiada?101:82));
         RectColor(marco,new Color(.025f,.075f,.087f,.95f));
         RectColor(new Rect(marco.x,marco.y,marco.width,2),new Color(.39f,.73f,.61f));
         GUI.Label(new Rect(marco.x+8,marco.y+3,lado,20),"<color=#D1F0E3>MAPA DEL SECTOR</color>",etiquetaMapa);
         var lienzo=new Rect(marco.x+7,marco.y+22,lado,lado);
-        GUI.DrawTexture(lienzo,habitat.PlanoMinimapa);
-        if(habitat.MapaFuego)GUI.DrawTexture(lienzo,habitat.MapaFuego,ScaleMode.StretchToFill,true);
+        Vector2 jugador=MarcaJugador();
+        Rect ventana=VentanaMinimapa(jugador);
+        GUI.DrawTextureWithTexCoords(lienzo,habitat.PlanoMinimapa,ventana);
+        if(habitat.MapaFuego)GUI.DrawTextureWithTexCoords(lienzo,habitat.MapaFuego,ventana);
         GUI.Label(new Rect(lienzo.center.x-4,lienzo.y+2,17,16),"<color=#E0F7E4>N</color>",etiquetaMapa);
-        Vector2 p=MarcaJugador();
+        if(guiada&&destinoMisionVisible)
+        {
+            Vector2 objetivo=EnVentanaMinimapa(CoordenadaMinimapa(destinoMision),ventana);
+            float x=lienzo.x+objetivo.x*lado,y=lienzo.y+(1-objetivo.y)*lado;
+            GUI.DrawTexture(new Rect(x-12,y-12,24,24),IconoObjetivoMision());
+        }
+        Vector2 p=EnVentanaMinimapa(jugador,ventana);
         Vector2 pos=new Vector2(lienzo.x+p.x*lado,lienzo.y+(1-p.y)*lado);
         Matrix4x4 original=GUI.matrix;
         GUIUtility.RotateAroundPivot(sala.puesto.eulerAngles.y,pos);
         GUI.DrawTexture(new Rect(pos.x-8,pos.y-8,16,16),FlechaMinimapa());
         GUI.matrix=original;
-        GUI.Label(new Rect(marco.x+8,marco.yMax-31,lado+3,17),"<color=#FF8055>●</color><color=#D1F0E3> Fuego</color>  <color=#4EDDEF>—</color><color=#D1F0E3> Zanja</color>",etiquetaMapa);
-        GUI.Label(new Rect(marco.x+8,marco.yMax-16,lado+3,17),"<color=#FFDA55>◆</color><color=#D1F0E3> Animal</color>  <color=#4EEF93>◇</color><color=#D1F0E3> Refugio</color>",etiquetaMapa);
+        float pie=lienzo.yMax;
+        GUI.Label(new Rect(marco.x+6,pie+1,lado+5,19),"<color=#FF8055>●</color> Fuego   <color=#4EDDEF>—</color> Zanja",etiquetaMapa);
+        GUI.Label(new Rect(marco.x+6,pie+19,lado+5,19),"<color=#FFDA55>◆</color> Animal   <color=#4EEF93>◇</color> Refugio",etiquetaMapa);
+        GUI.Label(new Rect(marco.x+6,pie+38,lado+5,19),"<color=#94E4FF>■</color> Base   M Ocultar",etiquetaMapa);
+        if(guiada)GUI.Label(new Rect(marco.x+6,pie+57,lado+5,19),"<color=#FFD561>◈</color> Objetivo   H Ayuda",etiquetaMapa);
     }
 
     void ActualizarPlanoVR()
     {
         var mano=InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-        bool mostrar=habitat && mano.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton,out bool agarre) && agarre;
+        bool mostrar=habitat && pantallaOperativa==PantallaOperativa.Cerrada &&
+            mano.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton,out bool agarre) && agarre;
+        MostrarMapaVR(mostrar);
+    }
+
+    void MostrarMapaVR(bool mostrar)
+    {
+        if(habitat)ActualizarGuiaMisionVR(mostrar);
         if(!mostrar){if(planoVR)planoVR.SetActive(false);return;}
+        if(misionGuiada!=null&&panelOperativoVR)panelOperativoVR.gameObject.SetActive(false);
         if(!planoVR)
         {
             planoVR=GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -169,17 +233,26 @@ public partial class GuardiaFC
         materialPlanoVR.SetTexture("_BaseMap",habitat.PlanoMinimapa);
         materialPlanoVR.SetTexture("_Frente",habitat.MapaFuego);
         materialPlanoVR.SetFloat("_HayFrente",habitat.MapaFuego?1:0);
-        estadoMapaVR.text=$"{(herramientaActiva==Herramienta.Agua?"Manguera":"Pala")} · Activos {habitat.SectoresArdiendo}\n"
+        string alerta=misionGuiada!=null?AlertaDeRiesgo():"";
+        estadoMapaVR.text=misionGuiada!=null?TituloGuiaMision()+"\n"+EstadoGuiaMision()+"\n"+
+            (alerta.Length>0?alerta:InstruccionGuiaMision(true)):
+            $"{(herramientaActiva==Herramienta.Agua?"Manguera":"Pala")} · Activos {habitat.SectoresArdiendo}\n"
             +$"A salvo {habitat.AnimalesRescatados}/{habitat.AnimalesTotales} · Gatillo izq. rescate\n"
             +"Agarre der. cambia · Gatillo usa\nX reporte  ·  A luz  B hora  Y clima";
         planoVR.transform.SetPositionAndRotation(vista.position+vista.forward*.74f-vista.right*.17f-vista.up*.24f,vista.rotation);
-        Vector2 p=MarcaJugador();
+        Vector2 jugador=MarcaJugador();
+        Rect ventana=VentanaMinimapa(jugador);
+        materialPlanoVR.SetVector("_VentanaMapa",new Vector4(ventana.x,ventana.y,ventana.width,ventana.height));
+        Vector2 objetivo=destinoMisionVisible?EnVentanaMinimapa(CoordenadaMinimapa(destinoMision),ventana):Vector2.zero;
+        materialPlanoVR.SetVector("_ObjetivoMapa",new Vector4(objetivo.x,objetivo.y,destinoMisionVisible?1:0,0));
+        Vector2 p=EnVentanaMinimapa(jugador,ventana);
         marcadorVR.localPosition=new Vector3(p.x-.5f,p.y-.5f,-.017f);
     }
 
     void DestruirMinimapa()
     {
         if(flechaMapa)Destroy(flechaMapa);
+        if(romboMision)Destroy(romboMision);
         if(planoVR)Destroy(planoVR);
         if(materialPlanoVR)Destroy(materialPlanoVR);
     }

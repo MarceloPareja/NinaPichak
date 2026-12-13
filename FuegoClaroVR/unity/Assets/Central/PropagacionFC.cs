@@ -10,6 +10,8 @@ sealed class PropagacionFC
     public const float Intervalo=.5f;
     const int Total=Lado*Lado;
     readonly float[] reserva=new float[Total], capacidad=new float[Total], calor=new float[Total], aporte=new float[Total], altura=new float[Total], vigor=new float[Total];
+    readonly float[] aportePrincipal=new float[Total];
+    readonly float[] tiempoArdiendo=new float[Total];
     readonly byte[] estado=new byte[Total];
     readonly byte[] conexiones=new byte[Total];
     readonly float[] agua=new float[Total];
@@ -70,9 +72,9 @@ sealed class PropagacionFC
     public float Quemado(int i)=>!alcanzada[i]?0:Mathf.Clamp01(1-reserva[i]/Mathf.Max(.01f,capacidad[i]));
     public float Cota(int i)=>altura[i];
 
-    public bool AplicarAgua(int i,float dosis)
+    public bool AplicarAgua(int i,float dosis,bool delJugador=true)
     {
-        if(dosis<=0||capacidad[i]<=.035f)return false;
+        if(i<0||i>=Total||dosis<=0||capacidad[i]<=.035f)return false;
         agua[i]=Mathf.Min(1,agua[i]+dosis*.85f);
         calor[i]=Mathf.Max(0,calor[i]-dosis);
         if(estado[i]!=1)return false;
@@ -80,7 +82,7 @@ sealed class PropagacionFC
         if(vigor[i]>.065f)return true;
         estado[i]=reserva[i]>.035f?(byte)0:(byte)2;
         Activas--;
-        if(!apagadaPorJugador[i]){apagadaPorJugador[i]=true;ApagadasPorJugador++;}
+        if(delJugador&&!apagadaPorJugador[i]){apagadaPorJugador[i]=true;ApagadasPorJugador++;}
         return true;
     }
 
@@ -121,11 +123,17 @@ sealed class PropagacionFC
         float potencia=Mathf.Clamp(viento.magnitude/12,0,1.3f);
         Vector2 direccion=viento.normalized;
         Array.Clear(aporte,0,aporte.Length);
+        Array.Clear(aportePrincipal,0,aportePrincipal.Length);
         for(int i=0;i<Total;i++)
         {
             if(estado[i]!=1)continue;
             int x=i%Lado,z=i/Lado;
-            float energia=(.12f+.24f*seco)*Intensidad(i);
+            float tiempo=tiempoArdiendo[i]+=Intervalo;
+            // El núcleo ya está establecido. Cada nuevo sector tarda en desarrollar su propio frente.
+            float desarrollo=i==Origen
+                ?Mathf.Lerp(.34f,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(6,22,tiempo)))
+                :Mathf.Lerp(.10f,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(9,31,tiempo)));
+            float energia=(.069f+.154f*seco)*Intensidad(i)*desarrollo*(1-lluvia*.38f);
             for(int vecino=0;vecino<Vecinos.Length;vecino++)
             {
                 if((conexiones[i]&(1<<vecino))==0)continue;
@@ -143,7 +151,11 @@ sealed class PropagacionFC
                 float empuje=Vector2.Dot(rumbo/distancia,direccion)*potencia;
                 float pendiente=(altura[destino]-altura[i])/(Paso*distancia);
                 float ventaja=Mathf.Clamp(1+empuje*.91f+pendiente*.66f,.24f,2.8f);
-                aporte[destino]+=energia*ventaja*reserva[destino]*(1-agua[destino]*.88f)/distancia;
+                // La carga define cuánto dura la combustión. Una cubierta ligera también puede prender.
+                float receptividad=Mathf.Lerp(.48f,1,Mathf.Sqrt(Mathf.Clamp01(reserva[destino])));
+                float transferencia=energia*ventaja*receptividad*(1-agua[destino]*.94f)/distancia;
+                aporte[destino]+=transferencia;
+                aportePrincipal[destino]=Mathf.Max(aportePrincipal[destino],transferencia);
             }
         }
 
@@ -154,17 +166,22 @@ sealed class PropagacionFC
             if(estado[i]==1)
             {
                 vigor[i]=Mathf.Clamp01(vigor[i]+Intervalo*(.074f*seco-lluvia*(.028f+.042f*humedo)));
-                reserva[i]-=Intervalo*(.012f+.021f*seco)*vigor[i];
+                float consumo=(.0051f+.0077f*seco)*Mathf.Lerp(.40f,1,capacidad[i]);
+                float actividad=Mathf.Lerp(.54f,1,Mathf.InverseLerp(0,22,tiempoArdiendo[i]));
+                reserva[i]-=Intervalo*consumo*vigor[i]*actividad;
                 if(reserva[i]<=.018f){reserva[i]=0;estado[i]=2;}
                 else if(vigor[i]<.07f)estado[i]=2;
                 else vivas++;
             }
             else if(estado[i]==0 && reserva[i]>.035f)
             {
-                calor[i]=Mathf.Max(0,calor[i]+(aporte[i]-((.026f+.105f*humedo)*calor[i]+.01f))*Intervalo);
-                if(calor[i]>=.62f+.63f*humedo+agua[i]*.51f)
+                // Los sectores superpuestos comparten superficie de contacto.
+                float entrada=Mathf.Min(aporte[i],aportePrincipal[i]*1.36f);
+                float enfriamiento=(.016f+.073f*humedo+.046f*lluvia)*calor[i]+.008f;
+                calor[i]=Mathf.Max(0,calor[i]+(entrada-enfriamiento)*Intervalo);
+                if(calor[i]>=.77f+.57f*humedo+lluvia*.20f+agua[i]*.75f)
                 {
-                    estado[i]=1;vigor[i]=.73f;vivas++;
+                    estado[i]=1;vigor[i]=.73f;tiempoArdiendo[i]=0;vivas++;
                     if(!alcanzada[i]){alcanzada[i]=true;Afectadas++;}
                 }
             }

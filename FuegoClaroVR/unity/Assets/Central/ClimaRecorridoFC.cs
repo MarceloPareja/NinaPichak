@@ -23,7 +23,7 @@ public partial class GuardiaFC
         climaRegional=MeteorologiaFC.Regional(habitat.region,habitat.semilla);
         climaActual=climaMeta=climaRegional;
         ActualizarAmbiente(0,false);
-        StartCoroutine(ConsultarClima(coordenadas,habitat));
+        if(misionGuiada==null)StartCoroutine(ConsultarClima(coordenadas,habitat));
     }
 
     [Serializable] sealed class ConsultaMeteo { public DatosMeteo current; }
@@ -103,7 +103,11 @@ public partial class GuardiaFC
         if(antes<6&&horaRecorrido>=6)linternaActiva=false;
         climaActual=MeteorologiaFC.Mezclar(climaActual,climaMeta,1-Mathf.Exp(-delta*.66f));
         var p=sala.puesto.position-habitat.transform.position;
-        habitat.SimularFuego(delta,climaActual,new Vector2(p.x,p.z));
+        // El ejercicio guiado da tiempo para leer y recorrer la ruta.
+        float ritmoFuego=misionGuiada==null?1:habitat.SolicitudAerea||habitat.TramosCavados>0?.62f:.36f;
+        habitat.SimularFuego(delta*ritmoFuego,climaActual,new Vector2(p.x,p.z));
+        habitat.ActualizarApoyo(delta,new Vector2(p.x,p.z));
+        ActualizarCondiciones(delta,p);
         relojCeleste-=delta;
         if(relojCeleste<=0||delta==0){AjustarCielo();relojCeleste=.12f;}
         ActualizarLluvia();

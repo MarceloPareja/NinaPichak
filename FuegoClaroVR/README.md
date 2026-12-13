@@ -65,4 +65,21 @@ Los puntos amarillos del minimapa indican los animales y el rombo verde indica e
 
 Los animales caminan y emiten sonidos posicionales. Huyen cuando detectan el frente de incendio. En PC verás los brazos sosteniendo al animal. En RV lo sostienes junto al guante izquierdo y puedes acercar el derecho para apoyarlo. El reporte cuenta la entrega cuando el animal toca suelo dentro del refugio.
 
+### Operación de respuesta
+
+- **G** interactúa con el equipo al apuntar desde cerca. Dentro de la base se recoge la pala, se coloca la mascarilla y se bebe agua. La manguera se conecta en la toma exterior. **1** y **2** cambian de herramienta y el clic sostenido la usa.
+- **P** abre el teléfono. **Enter** confirma el aviso simulado al 911. El helicóptero demora en llegar y vuelve a recargar si quedan sectores activos.
+- **H** abre la guía y sus ajustes. **V** cambia el tamaño del texto y **K** reduce el movimiento de cámara. **M** muestra u oculta el mapa. **E** abre el reporte.
+- En RV, pulsa la palanca derecha para usar un suministro y la izquierda para abrir el teléfono. El gatillo derecho confirma el aviso. El agarre izquierdo abre el mapa y el estado.
+
+Los medidores de salud, oxígeno, quemaduras, hidratación y temperatura local pertenecen a la simulación. La base usa modelos exportados de `Ferramentas de fazenda.blend` y el helicóptero se exportó de `low-poly-helicopter.zip` con su paleta original.
+
+### Misiones guiadas
+
+Desde la central, abre **Misiones** o pulsa **J**. En RV, apunta a **Misiones** en la consola y usa el gatillo para elegir un ejercicio. Costa trabaja el control del acceso con la manguera. Sierra combina preparación y rescate. Oriente incorpora el cortafuego. Galápagos incluye un mirador y el rescate prioritario de la tortuga.
+
+El rombo del minimapa sigue el destino activo. En RV, mantén el agarre izquierdo para abrir el mapa. El reporte resume los objetivos, las entregas y la exposición, y propone una mejora para el siguiente intento. **E** o **Esc** en escritorio y **X** en RV permiten cerrar antes con un reporte parcial.
+
+En **Atlas**, elige región y capa, y pulsa una baliza para abrir su ficha. En PC, usa la rueda para acercar y arrastra con el botón derecho para girar. La barra con **Cenital** y **Centrar** permite recuperar el encuadre con un clic.
+
 De los 100 puntos del ejercicio, el rescate aporta hasta 20 por entregas y 5 por traslados con escasa exposición directa al frente. El resto se distribuye entre control del fuego (40), uso del agua (15) y zanjas (20).

@@ -17,24 +17,6 @@ public partial class GuardiaFC
                 item.name == "Rotulo VIIRS" || item.name == "Rotulo MODIS" || item.name == "Rotulo ACTUALIZAR")
                 item.gameObject.SetActive(false);
         }
-        var tecla = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        tecla.name = "Orden_CONSULTA";
-        tecla.transform.SetParent(transform, false);
-        tecla.transform.localPosition = new Vector3(-1.6f, 1.09f, -.42f);
-        tecla.transform.localRotation = Quaternion.Euler(27, 0, 0);
-        tecla.transform.localScale = new Vector3(1.38f, .30f, .13f);
-        tecla.GetComponent<Renderer>().sharedMaterial = sala.Tinta("176961");
-
-        var rotulo = new GameObject("Rótulo de consulta").AddComponent<TextMesh>();
-        rotulo.transform.SetParent(transform, false);
-        rotulo.transform.SetPositionAndRotation(tecla.transform.position - tecla.transform.forward * .067f, tecla.transform.rotation);
-        rotulo.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        rotulo.GetComponent<Renderer>().sharedMaterial = rotulo.font.material;
-        rotulo.fontSize = 62;
-        rotulo.characterSize = .021f;
-        rotulo.anchor = TextAnchor.MiddleCenter;
-        rotulo.color = Cian;
-        rotulo.text = "CONSULTAR DATOS";
         MostrarConsulta(false);
     }
 
@@ -45,8 +27,6 @@ public partial class GuardiaFC
         sala.lectura.gameObject.SetActive(abrir);
         if (abrir) scroll = Vector2.zero;
     }
-
-    Rect RectAcceso => new Rect(14, Screen.height - 50, 166, 36);
 
     void PrepararRecorrido(int nivel)
     {

@@ -7,6 +7,8 @@ public partial class PaisajeFC : MonoBehaviour {
     public const float Radio=205;
     float ox,oz;
     readonly List<Vector3> vs=new List<Vector3>();readonly List<Color> colores=new List<Color>();readonly List<int> tris=new List<int>();
+    readonly List<Vector4> anclasVegetales=new List<Vector4>();
+    Vector4 vegetalActual;
     System.Random rnd;
     float R(float min,float max)=>min+(float)rnd.NextDouble()*(max-min);
     float Ruido(float x,float z,float escala)=>Mathf.PerlinNoise(ox+x/escala,oz+z/escala);
@@ -17,6 +19,7 @@ public partial class PaisajeFC : MonoBehaviour {
         Vector3 normal=Vector3.Cross(b-a,c-a).normalized;
         float shade=.62f+.43f*Mathf.Clamp01(Vector3.Dot(normal,new Vector3(-.42f,.74f,-.52f))*.75f+.27f);
         for(int k=0;k<3;k++){Color tono=col*shade; tono.a=viento[k]; colores.Add(tono);}
+        anclasVegetales.Add(vegetalActual);anclasVegetales.Add(vegetalActual);anclasVegetales.Add(vegetalActual);
     }
     void Pico(Vector3 basePos,float radio,float altura,int lados,Color col,float giro){
         Vector3 top=basePos+Vector3.up*altura;
@@ -58,6 +61,7 @@ public partial class PaisajeFC : MonoBehaviour {
         ConstruirRuta();
         Asentamiento();
         PrepararFuegoEscenico();
+        ConstruirBaseIntervencion();
         SituarResguardo();
         ConstruirResguardo();
         PajonalCercano();
@@ -71,9 +75,10 @@ public partial class PaisajeFC : MonoBehaviour {
         PoblarFauna(material);
         PrepararPropagacion(material);
         var mesh=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.SetVertices(vs);mesh.SetColors(colores);mesh.SetTriangles(tris,0);mesh.RecalculateBounds();
+        mesh.SetUVs(2,anclasVegetales);
         gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
         CrearPlanoMinimapa();
-        vs.Clear();colores.Clear();tris.Clear();
+        vs.Clear();colores.Clear();tris.Clear();anclasVegetales.Clear();
     }
     public float Piso(float x,float z){
         const float paso=2*RadioVisual/ResolucionSuelo;

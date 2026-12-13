@@ -6,6 +6,7 @@ public partial class GuardiaFC
     Transform fichaVR;
     TextMesh textoFichaVR;
     TextMesh accesoFichaVR;
+    GameObject botonExplorarFichaVR;
 
     int NivelSeleccionado => seleccion != null ? Array.IndexOf(ids, seleccion.region_id) : -1;
 
@@ -17,7 +18,7 @@ public partial class GuardiaFC
 
     void CerrarFicha()
     {
-        if (marcaActiva) marcaActiva.GetComponent<Renderer>().sharedMaterial = sala.punto;
+        if (marcaActiva) IluminarBaliza(marcaActiva,marcas[marcaActiva],false);
         seleccion = null;
         marcaActiva = null;
         detalle = "";
@@ -25,51 +26,66 @@ public partial class GuardiaFC
         ActualizarFichaVR();
     }
 
-    Rect RectFicha => new Rect(Screen.width - AnchoPanel - 12, Screen.height - 210, AnchoPanel, 194);
-    Rect RectControles => new Rect(12, 12, AnchoPanel, Screen.height - 24);
+    Rect RectFicha => new Rect(Screen.width - AnchoPanel - 16, 18, AnchoPanel, seleccion!=null?278:187);
 
     bool SobrePanel(Vector2 posicion)
     {
         var punto = new Vector2(posicion.x, Screen.height - posicion.y);
-        return (consultaAbierta ? RectControles.Contains(punto) : RectAcceso.Contains(punto)) || (seleccion != null && RectFicha.Contains(punto));
+        return MarcoAtlasPC.Contains(punto)||BarraAtlasPC.Contains(punto)||
+            (AbrirInspectorAtlas&&RectFicha.Contains(punto));
     }
 
     void DibujarFicha()
     {
-        if (seleccion == null) return;
+        if(!AbrirInspectorAtlas)return;
         Rect exterior = RectFicha;
-        RectColor(exterior, new Color(.017f, .067f, .087f, .98f));
+        RectColor(exterior,FondoAtlas);
         RectColor(new Rect(exterior.x, exterior.y, exterior.width, 3), Cian);
-        GUILayout.BeginArea(new Rect(exterior.x + 12, exterior.y + 10, exterior.width - 24, exterior.height - 20));
-        GUILayout.BeginHorizontal();
-        Etiqueta("FOCO DE CALOR", 11, Cian, true);
-        GUILayout.FlexibleSpace();
-        if (Boton("Cerrar"))
+        var salir=new Rect(exterior.xMax-56,exterior.y+8,45,30);
+        RectColor(salir,new Color(.15f,.24f,.30f));
+        if(GUI.Button(salir,GUIContent.none,GUIStyle.none)){CerrarFicha();return;}
+        EscribirOperacion(salir,"×",21,Color.white,true,true);
+        EscribirOperacion(new Rect(exterior.x+14,exterior.y+9,exterior.width-80,27),
+            seleccion!=null?"DETECCIÓN TÉRMICA":"RIESGO ESTIMADO",13,Cian,true);
+        GUILayout.BeginArea(new Rect(exterior.x+12,exterior.y+41,exterior.width-24,exterior.height-51));
+        if(seleccion!=null)
         {
-            CerrarFicha();
-            GUILayout.EndHorizontal();
-            GUILayout.EndArea();
-            return;
+            Etiqueta(seleccion.province,23,Color.white,true);
+            Etiqueta($"{seleccion.sensor} · {seleccion.acq_date} · {seleccion.acq_time_local} local",14,TextoSuave);
+            Etiqueta("Confianza "+ConfianzaAtlas(seleccion.confidence_level),14,Color.white);
+            Etiqueta($"{seleccion.latitude:F3}°, {seleccion.longitude:F3}°",13,TextoSuave);
+            if(marcaActiva&&grupos[marcaActiva].Count>1)
+                Etiqueta($"{grupos[marcaActiva].Count} detecciones agrupadas · pulsa la baliza para alternar",13,TextoSuave);
         }
-        GUILayout.EndHorizontal();
-        Etiqueta(detalle, 13, Color.white);
+        else Etiqueta(detalle,15,Color.white);
         int nivel = NivelSeleccionado;
         if (nivel > 0)
         {
             GUILayout.FlexibleSpace();
-            if (Boton("Explorar este foco · " + nombres[nivel], true)) EntrarDesdeFicha();
+            if (BotonOperativo("Explorar el terreno",true)) EntrarDesdeFicha();
         }
         GUILayout.EndArea();
+    }
+
+    static string ConfianzaAtlas(string valor)
+    {
+        switch(valor?.ToLowerInvariant())
+        {
+            case "h":case "high":return "alta";
+            case "l":case "low":return "baja";
+            case "n":case "nominal":return "nominal";
+            default:return string.IsNullOrEmpty(valor)?"sin dato":valor;
+        }
     }
 
     void CrearFichaVR()
     {
         fichaVR = Nodo("Ficha del foco", mandos);
-        fichaVR.localPosition = new Vector3(-1.9f, 2.93f, -.92f);
+        fichaVR.localPosition = new Vector3(2.20f, 2.10f, -1.43f);
         var fondo = CajaFichaVR("Fondo", Vector3.zero, new Vector3(1.12f, .52f, .045f), "162831");
         fondo.GetComponent<Collider>().enabled = false;
         textoFichaVR = TextoFichaVR("", new Vector3(0, .09f, -.031f), .014f);
-        CajaFichaVR("Orden_FOCO", new Vector3(-.11f, -.169f, -.032f), new Vector3(.84f, .11f, .04f), "236B63");
+        botonExplorarFichaVR=CajaFichaVR("Orden_FOCO", new Vector3(-.11f, -.169f, -.032f), new Vector3(.84f, .11f, .04f), "236B63");
         accesoFichaVR = TextoFichaVR("", new Vector3(-.11f, -.169f, -.055f), .015f);
         CajaFichaVR("Orden_CERRAR", new Vector3(.438f, -.169f, -.032f), new Vector3(.19f, .11f, .04f), "384B54");
         TextoFichaVR("×", new Vector3(.438f, -.169f, -.055f), .019f);
@@ -106,12 +122,17 @@ public partial class GuardiaFC
     void ActualizarFichaVR()
     {
         if (!fichaVR) return;
-        bool mostrar = seleccion != null && !habitat;
+        bool mostrar=AbrirInspectorAtlas&&!habitat;
         fichaVR.gameObject.SetActive(mostrar);
         if (!mostrar) return;
-        int nivel = NivelSeleccionado;
-        textoFichaVR.text = seleccion.province + "\n" + seleccion.sensor + " · " + seleccion.acq_date;
-        accesoFichaVR.text = nivel > 0 ? "Explorar este foco" : "Nivel no disponible";
+        botonExplorarFichaVR.SetActive(seleccion!=null);
+        accesoFichaVR.gameObject.SetActive(seleccion!=null);
+        if(seleccion!=null)
+        {
+            textoFichaVR.text=seleccion.province+"\n"+seleccion.sensor+" · "+seleccion.acq_date;
+            accesoFichaVR.text=NivelSeleccionado>0?"Explorar este foco":"Nivel no disponible";
+        }
+        else textoFichaVR.text=detalle;
     }
 }
 

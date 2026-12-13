@@ -26,7 +26,12 @@ public partial class PaisajeFC
             float planta = R(0,1), giro = R(0,2*Mathf.PI);
             if (region == 2 && (p.y > baseClaro+36 || pendiente > 4.7f || mancha < .42f))
             {
-                if(radio2 < Radio*Radio && planta < .58f)Mata(p,R(.59f,1.21f),cercano?10:6);
+                if(radio2 < Radio*Radio && planta < .58f)
+                {
+                    vegetalActual=new Vector4(p.x,p.y,p.z,1);
+                    Mata(p,R(.59f,1.21f),cercano?10:6);
+                    vegetalActual=default;
+                }
                 continue;
             }
             if (region == 4 && (p.y < 2.2f || planta < .21f))
@@ -40,6 +45,7 @@ public partial class PaisajeFC
             p.y -= .12f;
             ArbolesBosque++;
             float altura = region == 3 ? R(7.5f,16.4f) : region == 4 ? R(3.8f,7.9f) : R(4.5f,10.5f);
+            vegetalActual=new Vector4(p.x,p.y,p.z,2);
             if ((region == 1 && (p.y<3.5f || planta<.18f)) || (region == 3 && planta<.12f))
                 Palmera(p,altura,giro);
             else if (region == 2 && cercano && planta < .39f)
@@ -50,6 +56,7 @@ public partial class PaisajeFC
                 frondososBlender--;
             }
             else Arbol(p,altura,giro,region==2 && planta<.76f,cercano);
+            vegetalActual=default;
 
             if (cercano && mancha>.43f)
             {
@@ -57,9 +64,11 @@ public partial class PaisajeFC
                 if(sotobosque.y>.68f&&!CercaSenda(sotobosque.x,sotobosque.z,2.2f)
                     &&!EnEdificio(sotobosque.x,sotobosque.z)&&!EnAgua(sotobosque.x,sotobosque.z,sotobosque.y))
                 {
+                    vegetalActual=new Vector4(sotobosque.x,sotobosque.y,sotobosque.z,1);
                     if(region==2)Mata(sotobosque,R(.51f,.88f),8);
                     else if(region==4)CactusIsla(sotobosque,R(1.0f,1.9f),giro);
                     else Helecho(sotobosque,R(.6f,1.4f));
+                    vegetalActual=default;
                 }
             }
         }

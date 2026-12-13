@@ -40,7 +40,8 @@ def exportar(objeto, archivo):
     fuente.to_mesh_clear()
     print(archivo.name, len(puntos))
 
-destino = Path(sys.argv[sys.argv.index("--") + 1])
-destino.mkdir(parents=True, exist_ok=True)
-for fuente, destino_nombre in NOMBRES.items():
-    exportar(bpy.data.objects[fuente], destino / (destino_nombre + ".bytes"))
+if __name__ == "__main__":
+    destino = Path(sys.argv[sys.argv.index("--") + 1])
+    destino.mkdir(parents=True, exist_ok=True)
+    for fuente, destino_nombre in NOMBRES.items():
+        exportar(bpy.data.objects[fuente], destino / (destino_nombre + ".bytes"))

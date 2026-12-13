@@ -78,6 +78,9 @@ public partial class GuardiaFC
     }
 
     void ConstruirTerreno(int nivel,DeteccionFC foco,RelieveLocalFC datos)
+        =>ConstruirEscenario(nivel,foco,datos,false);
+
+    void ConstruirEscenario(int nivel,DeteccionFC foco,RelieveLocalFC datos,bool guiada)
     {
         if(habitat)
         {
@@ -88,18 +91,24 @@ public partial class GuardiaFC
         else PrepararRecorrido(nivel);
         focoDelTerreno=foco;
         relieveDelTerreno=datos;
-        habitat=new GameObject("Entrenamiento "+nombres[nivel]).AddComponent<PaisajeFC>();
+        habitat=new GameObject(guiada?"Misión · "+MisionGuiadaFC.Titulos[nivel]:"Entrenamiento "+nombres[nivel]).AddComponent<PaisajeFC>();
         habitat.transform.position=new Vector3(4000,0,4000);
         habitat.Crear(nivel,SemillaTerreno(nivel,foco,varianteTerreno),biomaMat,datos,foco!=null);
         Vector2 inicio=habitat.Inicio;
         sala.puesto.position=habitat.transform.position+new Vector3(inicio.x,habitat.Piso(inicio.x,inicio.y),inicio.y);
         yaw=habitat.OrientacionEntrada;
+        if(guiada&&habitat.TieneBase)
+        {
+            Vector2 rumbo=habitat.PlanoDeBase-inicio;
+            if(rumbo.sqrMagnitude>.2f)yaw=Mathf.Atan2(rumbo.x,rumbo.y)*Mathf.Rad2Deg;
+        }
         sala.puesto.rotation=Quaternion.Euler(0,yaw,0);
         pitch=0;fasePasos=0;intensidadPasos=0;
         sala.vista.transform.localRotation=Quaternion.identity;
         sala.vista.clearFlags=CameraClearFlags.Skybox;
         sala.vista.backgroundColor=RenderSettings.fogColor;
         IniciarEjercicio();
+        PrepararMisionGuiada(guiada);
         ModoLibre(true);ActualizarFichaVR();
         IniciarAmbiente(foco!=null?new Vector2(foco.longitude,foco.latitude):referenciasRegion[nivel]);
     }

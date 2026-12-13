@@ -85,7 +85,8 @@ public partial class PaisajeFC
     {
         int copas=principal?9:cerca?5:3;
         int particulas=cerca?8:3;
-        int humareda=principal?7:cerca?3:2;
+        int humareda=principal?12:cerca?5:2;
+        particulas=Mathf.Max(particulas,humareda);
         float calorEscala=Mathf.Lerp(.42f,1f,potencia);
         for(int i=0;i<copas;i++)
         {
@@ -188,7 +189,7 @@ public partial class PaisajeFC
         {
             const int lados=6;
             int inicio=vertices.Count;
-            Color color=esHumo?Color.Lerp(new Color(.30f,.24f,.23f),new Color(.53f,.48f,.45f),fase):new Color(1f,.62f,.12f);
+            Color color=esHumo?Color.Lerp(new Color(.24f,.16f,.135f),new Color(.63f,.375f,.24f),fase):new Color(1f,.62f,.12f);
             var dato=new Vector4(esHumo?1:2,0,fase,ascenso);
             var lista=esHumo?humo:fuego;
             Vector3 arriba=centro+new Vector3(r*.12f,r*(esHumo?.82f:1.68f),0);
