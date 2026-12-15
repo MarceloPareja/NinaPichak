@@ -5,6 +5,7 @@ public partial class PaisajeFC
     const float RadioVisual = 300f;
     const int ResolucionSuelo = 96;
     RelieveLocalFC datosLocal;
+    GeografiaFocoFC geografia;
     float minimoTierra;
     bool tieneAgua;
     Vector2 puntoBarrio;
@@ -13,6 +14,10 @@ public partial class PaisajeFC
     public Vector2 Inicio { get; private set; }
     public string FuenteRelieve => datosLocal.Fuente;
     public float ElevacionFoco => datosLocal.Elevacion(0,0);
+
+    byte Cobertura(float x,float z)=>geografia?.Cobertura(x,z)??0;
+    bool Glaciar(float x,float z)=>Cobertura(x,z)==GeografiaFocoFC.Nieve;
+    bool PisoAlpino(float x,float z)=>geografia!=null && datosLocal.Elevacion(x,z)>3700;
 
     void PrepararGeografia(RelieveLocalFC datos)
     {

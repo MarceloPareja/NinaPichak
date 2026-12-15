@@ -28,10 +28,10 @@ public partial class PaisajeFC
         for(int z=-160;z<=160;z+=20)
         for(int x=-160;x<=160;x+=20)
             if(datosLocal.Elevacion(x,z)<.7f)marCercano++;
-        costaAdaptada=marCercano<8||(entradaPorFoco&&marCercano>272);
+        costaAdaptada=geografia==null&&(marCercano<8||(entradaPorFoco&&marCercano>272));
     }
 
-    public string AguaDelEscenario => region==4 ? "Isla escénica" : region==3 ? "Río escénico" : costaAdaptada ? (entradaPorFoco?"Litoral escénico":"Bahía escénica") : tieneAgua ? "Costa del relieve" : "";
+    public string AguaDelEscenario => region==4&&geografia==null ? "Isla escénica" : region==3 ? "Río escénico" : costaAdaptada ? (entradaPorFoco?"Litoral escénico":"Bahía escénica") : tieneAgua ? "Costa del relieve" : "";
 
     float Cresta(float x,float z)
     {
@@ -53,7 +53,7 @@ public partial class PaisajeFC
             ladera=Mathf.Max(ladera,otra*(formaDelPaisaje==0?.8f:.35f));
             escala*=formaDelPaisaje==1?.64f:formaDelPaisaje==2?1.12f:.86f;
         }
-        return escala*ladera*cumbres*aristas*valle;
+        return escala*ladera*cumbres*aristas*valle*(geografia!=null?.38f:1);
     }
 
     float LineaCosta(float z)
@@ -77,7 +77,7 @@ public partial class PaisajeFC
 
     float AguaGeografica(float x,float z,float suelo)
     {
-        if(region==4)return PerfilIsla(x,z,suelo);
+        if(region==4)return geografia==null?PerfilIsla(x,z,suelo):suelo;
         if(costaAdaptada)
         {
             float alMar=DistanciaALaCosta(x,z);
@@ -107,7 +107,7 @@ public partial class PaisajeFC
         return suelo;
     }
 
-    bool AguaOceano => region==4||tieneAgua||costaAdaptada;
+    bool AguaOceano => (region==4&&geografia==null)||tieneAgua||costaAdaptada;
 
     bool EnCanal(float x,float z,float piso)
     {
@@ -145,6 +145,12 @@ public partial class PaisajeFC
         {
             float orilla=Mathf.Abs(p.x-EjeRio(p.z));
             col=Color.Lerp(new Color(.40f,.30f,.16f),col,Mathf.SmoothStep(0,1,Mathf.InverseLerp(MitadRio(p.z)*.84f,MitadRio(p.z)+4.6f,orilla)));
+        }
+        byte clase=Cobertura(p.x,p.z);
+        if(clase!=0&&clase!=GeografiaFocoFC.Agua)
+        {
+            var cubierta=GeografiaFocoFC.Tono(clase,datosLocal.Elevacion(p.x,p.z),region);
+            col=Color.Lerp(col,cubierta,clase==GeografiaFocoFC.Nieve?.96f:.38f);
         }
         return col*(.92f+.15f*grano);
     }

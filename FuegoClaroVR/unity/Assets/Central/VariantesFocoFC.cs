@@ -16,9 +16,21 @@ public partial class PaisajeFC
         {"Isla de lava","Isla de las ensenadas","Punta insular"}
     };
 
-    public string NombreVariante => entradaPorFoco
-        ? region==1&&!costaAdaptada?"Litoral del foco":NombresFoco[region,formaDelPaisaje]
-        : "Mapa original";
+    public string NombreVariante
+    {
+        get
+        {
+            if(!entradaPorFoco)return "Mapa original";
+            if(region==1&&!costaAdaptada)return tieneAgua?"Litoral del foco":"Interior de Costa";
+            if(geografia!=null)
+            {
+                if(Glaciar(0,0))return "Entorno glaciar";
+                if(region==2&&PisoAlpino(0,0))return "Páramo de altura";
+                if(region==4)return tieneAgua?"Costa insular":"Interior insular";
+            }
+            return NombresFoco[region,formaDelPaisaje];
+        }
+    }
 
     void PrepararVarianteFoco()
     {

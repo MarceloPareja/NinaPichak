@@ -93,10 +93,11 @@ public partial class GuardiaFC
         relieveDelTerreno=datos;
         habitat=new GameObject(guiada?"Misión · "+MisionGuiadaFC.Titulos[nivel]:"Entrenamiento "+nombres[nivel]).AddComponent<PaisajeFC>();
         habitat.transform.position=new Vector3(4000,0,4000);
-        habitat.Crear(nivel,SemillaTerreno(nivel,foco,varianteTerreno),biomaMat,datos,foco!=null);
+        Vector2? coordenadasFoco=foco!=null?new Vector2(foco.longitude,foco.latitude):null;
+        habitat.Crear(nivel,SemillaTerreno(nivel,foco,varianteTerreno),biomaMat,datos,foco!=null,coordenadasFoco);
         Vector2 inicio=habitat.Inicio;
         sala.puesto.position=habitat.transform.position+new Vector3(inicio.x,habitat.Piso(inicio.x,inicio.y),inicio.y);
-        yaw=habitat.OrientacionEntrada;
+        yaw=habitat.RumboPanorama??habitat.OrientacionEntrada;
         if(guiada&&habitat.TieneBase)
         {
             Vector2 rumbo=habitat.PlanoDeBase-inicio;
@@ -106,11 +107,12 @@ public partial class GuardiaFC
         pitch=0;fasePasos=0;intensidadPasos=0;
         sala.vista.transform.localRotation=Quaternion.identity;
         sala.vista.clearFlags=CameraClearFlags.Skybox;
+        sala.vista.farClipPlane=habitat.TienePanorama?PaisajeFC.RadioPanorama+1000:1500;
         sala.vista.backgroundColor=RenderSettings.fogColor;
         IniciarEjercicio();
         PrepararMisionGuiada(guiada);
         ModoLibre(true);ActualizarFichaVR();
-        IniciarAmbiente(foco!=null?new Vector2(foco.longitude,foco.latitude):referenciasRegion[nivel]);
+        IniciarAmbiente(coordenadasFoco??referenciasRegion[nivel]);
     }
 }
 

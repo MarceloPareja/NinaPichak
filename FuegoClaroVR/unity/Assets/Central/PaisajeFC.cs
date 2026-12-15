@@ -30,8 +30,9 @@ public partial class PaisajeFC : MonoBehaviour {
             Tri(q,p,top,col);Tri(basePos,p,q,col);
         }
     }
-    public void Crear(int tipo,int seed,Material material,RelieveLocalFC datos,bool porFoco=false){
+    public void Crear(int tipo,int seed,Material material,RelieveLocalFC datos,bool porFoco=false,Vector2? coordenadas=null){
         region=tipo;semilla=seed;entradaPorFoco=porFoco;rnd=new System.Random(seed);ox=R(5,900);oz=R(5,900);
+        geografia=coordenadas.HasValue?GeografiaFocoFC.Para(coordenadas.Value):null;
         PrepararVarianteFoco();
         PrepararGeografia(datos);
         const int n=ResolucionSuelo;const float paso=2*RadioVisual/n;
@@ -48,7 +49,7 @@ public partial class PaisajeFC : MonoBehaviour {
         }
                 var colision=new Mesh{name="Suelo transitable",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
         colision.SetVertices(vs);colision.SetTriangles(tris,0);colision.RecalculateBounds();gameObject.AddComponent<MeshCollider>().sharedMesh=colision;
-        HorizonteRegional(baseCol[tipo]);
+        if(!ConstruirPanorama())HorizonteRegional(baseCol[tipo]);
         ConstruirAgua();
                 // Hitos bajos dejan libre la parcela central para futuras herramientas.
         for(int k=0;k<8;k++){

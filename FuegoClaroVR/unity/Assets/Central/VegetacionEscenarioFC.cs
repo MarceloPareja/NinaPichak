@@ -14,7 +14,18 @@ public partial class PaisajeFC
             if(lugar.sqrMagnitude>Radio*Radio || CercaSenda(lugar.x,lugar.y,1.92f) || EnEdificio(lugar.x,lugar.y)
                 || EnClaroFuego(lugar,6.6f)||EnResguardo(lugar,.8f))continue;
             Vector3 p=SueloVisual(lugar);
-            if(EnAgua(p.x,p.z,p.y))continue;
+            if(EnAgua(p.x,p.z,p.y)||Glaciar(p.x,p.z))continue;
+            if(PisoAlpino(p.x,p.z))
+            {
+                byte suelo=Cobertura(p.x,p.z);
+                if(suelo!=GeografiaFocoFC.Bosque)
+                {
+                    if(suelo==GeografiaFocoFC.SueloDesnudo)
+                        Volumen(p-Vector3.up*.12f,R(.3f,1.2f),R(.20f,.62f),i,new Color(.41f,.42f,.37f));
+                    else Mata(p,R(.35f,.76f),7);
+                    continue;
+                }
+            }
             if(region==3)
             {
                 if(i%9==0)Palmera(p,R(4.1f,9.1f),R(0,6.28f));

@@ -49,7 +49,11 @@ El mapa indica en naranja el frente activo y sombrea los sectores consumidos. El
 
 ## Paisajes por foco
 
-**Mapa original** abre la referencia de la región. Selecciona una detección y pulsa **Explorar este foco** para abrir su variante de paisaje con el relieve local. Los focos costeros interiores tienen bahías, puntas o playas escénicas. En las zonas donde el DEM incluye la costa, se conserva su borde. El sendero y el poblado también se generan por foco.
+**Mapa original** abre la referencia de la región. Selecciona una detección y pulsa **Explorar este foco** para ver su relieve local dentro de los 205 m jugables y un panorama de hasta 48 km. El relieve intermedio puede esconder una cumbre. La vista inicial se orienta hacia un nevado cuando se distingue en el horizonte. El sendero y el poblado se generan por foco.
+
+Los paisajes de focos toman sus colores y la densidad de vegetación de la cobertura terrestre. El hielo y la nieve se dibujan a partir de la clase cartografiada. El litoral cercano se basa en la elevación del foco y los paisajes originales conservan su ambientación de práctica. El río y el puente de Oriente siguen siendo escénicos.
+
+El panorama está empaquetado en una rejilla de 0,003° y funciona sin conexión. Para reconstruirla ejecuta `python tools/geografia_focos.py` con NumPy, Pillow y `gdal_translate` disponibles. Elevación de [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) y cobertura de [ESA WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221), derivados remuestreados para Unity. © ESA WorldCover project 2021, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Créditos de elevación en [Tilezen](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
 ## Control del incendio
 

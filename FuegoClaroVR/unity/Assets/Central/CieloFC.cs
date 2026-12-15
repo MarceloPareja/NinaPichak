@@ -59,9 +59,13 @@ public partial class GuardiaFC
         biomaMat.SetColor("_Bruma",horizonte);
         biomaMat.SetVector("_VientoTerreno",new Vector4(climaActual.Viento.x,climaActual.Viento.y,0,0));
         bool isla=habitat.region==4;
-        biomaMat.SetVector("_DistBruma",new Vector4(Mathf.Lerp(Mathf.Lerp(isla?170:112,42,lluvia),9,humo),
-            Mathf.Lerp(Mathf.Lerp(isla?720:495,232,lluvia),60,humo),0,0));
+        float brumaInicio=habitat.TienePanorama?215:isla?170:112;
+        float brumaFin=habitat.TienePanorama?1320:isla?720:495;
+        var brumaLocal=new Vector4(Mathf.Lerp(Mathf.Lerp(brumaInicio,42,lluvia),9,humo),
+            Mathf.Lerp(Mathf.Lerp(brumaFin,232,lluvia),60,humo),0,0);
+        biomaMat.SetVector("_DistBruma",brumaLocal);
         habitat.AmbienteDelAgua(luz,horizonte);
+        habitat.AmbienteDelPanorama(luz,horizonte,brumaLocal,lluvia,humo);
     }
 
     static Color Hex(string hex)

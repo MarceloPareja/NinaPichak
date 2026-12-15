@@ -71,6 +71,8 @@ public partial class PaisajeFC
         if(PlanoMinimapa)Destroy(PlanoMinimapa);
         if(mallaAgua)Destroy(mallaAgua);
         if(materialAgua)Destroy(materialAgua);
+        if(mallaPanorama)Destroy(mallaPanorama);
+        if(materialPanorama)Destroy(materialPanorama);
         if(mallaFuego)Destroy(mallaFuego);
         if(materialFuego)Destroy(materialFuego);
         if(materialHumo)Destroy(materialHumo);

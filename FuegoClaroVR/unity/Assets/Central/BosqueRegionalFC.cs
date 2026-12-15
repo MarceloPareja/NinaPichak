@@ -20,13 +20,16 @@ public partial class PaisajeFC
             if (EnEdificio(lugar.x,lugar.y) || CercaSenda(lugar.x,lugar.y,4.6f) || EnClaroFuego(lugar,7.2f) || EnResguardo(lugar,1.2f)) continue;
             Vector3 p = SueloVisual(lugar);
             if (p.y < .72f || EnAgua(p.x,p.z,p.y)) continue;
+            byte cubierta=Cobertura(p.x,p.z);
+            if(cubierta==GeografiaFocoFC.Nieve)continue;
             float mancha = Ruido(p.x,p.z,36);
             float pendiente = Mathf.Abs(Piso(p.x+3,p.z)-p.y)+Mathf.Abs(Piso(p.x,p.z+3)-p.y);
             bool cercano = (lugar-Inicio).sqrMagnitude < 81*81 || CercaSenda(p.x,p.z,22);
             float planta = R(0,1), giro = R(0,2*Mathf.PI);
-            if (region == 2 && (p.y > baseClaro+36 || pendiente > 4.7f || mancha < .42f))
+            bool vegetacionDeAltura=PisoAlpino(p.x,p.z)&&cubierta!=GeografiaFocoFC.Bosque;
+            if (vegetacionDeAltura || (region == 2 && (p.y > baseClaro+36 || pendiente > 4.7f || mancha < .42f)))
             {
-                if(radio2 < Radio*Radio && planta < .58f)
+                if(radio2 < Radio*Radio && planta < .58f && cubierta!=GeografiaFocoFC.SueloDesnudo)
                 {
                     vegetalActual=new Vector4(p.x,p.y,p.z,1);
                     Mata(p,R(.59f,1.21f),cercano?10:6);
@@ -40,7 +43,14 @@ public partial class PaisajeFC
                 else Volumen(p,R(.45f,1.53f),R(.24f,.61f),giro,new Color(.25f,.23f,.22f));
                 continue;
             }
-            if (planta > Mathf.Lerp(.35f,1f,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.26f,.68f,mancha)))) continue;
+            float densidad=Mathf.Lerp(.35f,1f,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.26f,.68f,mancha)));
+            switch(cubierta)
+            {
+                case GeografiaFocoFC.Bosque:densidad=Mathf.Max(densidad,.77f);break;
+                case GeografiaFocoFC.Pastos:case GeografiaFocoFC.Cultivos:densidad*=.41f;break;
+                case GeografiaFocoFC.SueloDesnudo:case GeografiaFocoFC.Urbano:densidad*=.19f;break;
+            }
+            if (planta > densidad) continue;
 
             p.y -= .12f;
             ArbolesBosque++;

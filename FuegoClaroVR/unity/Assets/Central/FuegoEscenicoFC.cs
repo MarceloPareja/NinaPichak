@@ -45,12 +45,12 @@ public partial class PaisajeFC
     bool ClaroSeco(Vector2 p)
     {
         float h=Piso(p.x,p.y);
-        if(h<1.2f||EnAgua(p.x,p.y,h)||EnEdificio(p.x,p.y))return false;
+        if(h<1.2f||EnAgua(p.x,p.y,h)||EnEdificio(p.x,p.y)||Glaciar(p.x,p.y))return false;
         for(int j=0;j<8;j++)
         {
             float a=j*Mathf.PI/4, x=p.x+Mathf.Cos(a)*6, z=p.y+Mathf.Sin(a)*6;
             float y=Piso(x,z);
-            if(y<.8f||Mathf.Abs(y-h)>2.8f||EnAgua(x,z,y)||EnEdificio(x,z))return false;
+            if(y<.8f||Mathf.Abs(y-h)>2.8f||EnAgua(x,z,y)||EnEdificio(x,z)||Glaciar(x,z))return false;
         }
         return true;
     }

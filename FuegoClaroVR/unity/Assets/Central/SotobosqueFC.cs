@@ -48,7 +48,7 @@ public partial class PaisajeFC
         if(p.sqrMagnitude>(Radio-3)*(Radio-3)||CercaSenda(p.x,p.y,1.86f)||EnEdificio(p.x,p.y)
             ||EnClaroFuego(p,6.4f)||EnResguardo(p)||(p-puntoBarrio).sqrMagnitude<12*12) return false;
         suelo=SueloVisual(p);
-        return suelo.y>.66f&&!EnAgua(p.x,p.y,suelo.y);
+        return suelo.y>.66f&&!EnAgua(p.x,p.y,suelo.y)&&!Glaciar(p.x,p.y);
     }
 
     void BordeVegetal(Vector2 centro,float radio,int matas)
