@@ -11140,6 +11140,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuardiaFC
   api: https://fuegoclaro-backend.onrender.com/api/v1
+  sonidoFuego: {fileID: 8300000, guid: 079df0609381f5b4c85e2041ab773adf, type: 3}
 --- !u!114 &1216556935
 MonoBehaviour:
   m_ObjectHideFlags: 0

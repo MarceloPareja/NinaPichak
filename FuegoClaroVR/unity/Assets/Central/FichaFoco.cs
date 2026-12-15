@@ -7,6 +7,7 @@ public partial class GuardiaFC
     TextMesh textoFichaVR;
     TextMesh accesoFichaVR;
     GameObject botonExplorarFichaVR;
+    Vector2 scrollFicha;
 
     int NivelSeleccionado => seleccion != null ? Array.IndexOf(ids, seleccion.region_id) : -1;
 
@@ -26,7 +27,19 @@ public partial class GuardiaFC
         ActualizarFichaVR();
     }
 
-    Rect RectFicha => new Rect(Screen.width - AnchoPanel - 16, 18, AnchoPanel, seleccion!=null?278:187);
+    Rect RectFicha
+    {
+        get
+        {
+            float ancho = AnchoPanel;
+            float baseAlto = seleccion != null ? 278f : 187f;
+            float altoObjetivo = EscalaContenedorUI(baseAlto);
+            var barra = BarraAtlasPC;
+            float x = Screen.width - ancho - 16;
+            float maxAlto = barra.xMax > x - 12 ? barra.y - 26 : Screen.height - 36;
+            return new Rect(x, 18, ancho, Mathf.Clamp(altoObjetivo, 180f, maxAlto));
+        }
+    }
 
     bool SobrePanel(Vector2 posicion)
     {
@@ -41,29 +54,33 @@ public partial class GuardiaFC
         Rect exterior = RectFicha;
         RectColor(exterior,FondoAtlas);
         RectColor(new Rect(exterior.x, exterior.y, exterior.width, 3), Cian);
-        var salir=new Rect(exterior.xMax-56,exterior.y+8,45,30);
+        float anchoSalir = EscalaContenedorUI(45f), altoSalir = EscalaContenedorUI(30f);
+        var salir=new Rect(exterior.xMax-anchoSalir-10,exterior.y+8,anchoSalir,altoSalir);
         RectColor(salir,new Color(.15f,.24f,.30f));
         if(GUI.Button(salir,GUIContent.none,GUIStyle.none)){CerrarFicha();return;}
-        EscribirOperacion(salir,"×",21,Color.white,true,true);
-        EscribirOperacion(new Rect(exterior.x+14,exterior.y+9,exterior.width-80,27),
-            seleccion!=null?"DETECCIÓN TÉRMICA":"RIESGO ESTIMADO",13,Cian,true);
-        GUILayout.BeginArea(new Rect(exterior.x+12,exterior.y+41,exterior.width-24,exterior.height-51));
+        EscribirOperacion(salir,"×",TallaTituloUI(21),Color.white,true,true);
+        float altoCabecera = Mathf.Max(altoSalir + 10, EscalaContenedorUI(32f));
+        EscribirOperacion(new Rect(exterior.x+14,exterior.y+9,exterior.width-anchoSalir-30,altoCabecera-6),
+            seleccion!=null?"DETECCIÓN TÉRMICA":"RIESGO ESTIMADO",TallaLeyendaUI(13),Cian,true);
+        GUILayout.BeginArea(new Rect(exterior.x+12,exterior.y+altoCabecera+4,exterior.width-24,exterior.height-altoCabecera-14));
+        scrollFicha = GUILayout.BeginScrollView(scrollFicha);
         if(seleccion!=null)
         {
-            Etiqueta(seleccion.province,23,Color.white,true);
-            Etiqueta($"{seleccion.sensor} · {seleccion.acq_date} · {seleccion.acq_time_local} local",14,TextoSuave);
-            Etiqueta("Confianza "+ConfianzaAtlas(seleccion.confidence_level),14,Color.white);
-            Etiqueta($"{seleccion.latitude:F3}°, {seleccion.longitude:F3}°",13,TextoSuave);
+            Etiqueta(seleccion.province,TallaTituloUI(23),Color.white,true);
+            Etiqueta($"{seleccion.sensor} · {seleccion.acq_date} · {seleccion.acq_time_local} local",TallaCuerpoUI(14),TextoSuave);
+            Etiqueta("Confianza "+ConfianzaAtlas(seleccion.confidence_level),TallaCuerpoUI(14),Color.white);
+            Etiqueta($"{seleccion.latitude:F3}°, {seleccion.longitude:F3}°",TallaLeyendaUI(13),TextoSuave);
             if(marcaActiva&&grupos[marcaActiva].Count>1)
-                Etiqueta($"{grupos[marcaActiva].Count} detecciones agrupadas · pulsa la baliza para alternar",13,TextoSuave);
+                Etiqueta($"{grupos[marcaActiva].Count} detecciones agrupadas · pulsa la baliza para alternar",TallaLeyendaUI(13),TextoSuave);
         }
-        else Etiqueta(detalle,15,Color.white);
+        else Etiqueta(detalle,TallaCuerpoUI(15),Color.white);
         int nivel = NivelSeleccionado;
         if (nivel > 0)
         {
             GUILayout.FlexibleSpace();
             if (BotonOperativo("Explorar el terreno",true)) EntrarDesdeFicha();
         }
+        GUILayout.EndScrollView();
         GUILayout.EndArea();
     }
 
@@ -82,13 +99,13 @@ public partial class GuardiaFC
     {
         fichaVR = Nodo("Ficha del foco", mandos);
         fichaVR.localPosition = new Vector3(2.20f, 2.10f, -1.43f);
-        var fondo = CajaFichaVR("Fondo", Vector3.zero, new Vector3(1.12f, .52f, .045f), "162831");
+        var fondo = CajaFichaVR("Fondo", Vector3.zero, new Vector3(1.16f, .55f, .045f), "162831");
         fondo.GetComponent<Collider>().enabled = false;
-        textoFichaVR = TextoFichaVR("", new Vector3(0, .09f, -.031f), .014f);
-        botonExplorarFichaVR=CajaFichaVR("Orden_FOCO", new Vector3(-.11f, -.169f, -.032f), new Vector3(.84f, .11f, .04f), "236B63");
-        accesoFichaVR = TextoFichaVR("", new Vector3(-.11f, -.169f, -.055f), .015f);
-        CajaFichaVR("Orden_CERRAR", new Vector3(.438f, -.169f, -.032f), new Vector3(.19f, .11f, .04f), "384B54");
-        TextoFichaVR("×", new Vector3(.438f, -.169f, -.055f), .019f);
+        textoFichaVR = TextoFichaVR("", new Vector3(0, .095f, -.031f), .0152f);
+        botonExplorarFichaVR=CajaFichaVR("Orden_FOCO", new Vector3(-.11f, -.175f, -.032f), new Vector3(.86f, .12f, .04f), "236B63");
+        accesoFichaVR = TextoFichaVR("", new Vector3(-.11f, -.175f, -.055f), .0162f);
+        CajaFichaVR("Orden_CERRAR", new Vector3(.445f, -.175f, -.032f), new Vector3(.20f, .12f, .04f), "384B54");
+        TextoFichaVR("×", new Vector3(.445f, -.175f, -.055f), .0205f);
         fichaVR.gameObject.SetActive(false);
     }
 
@@ -125,6 +142,7 @@ public partial class GuardiaFC
         bool mostrar=AbrirInspectorAtlas&&!habitat;
         fichaVR.gameObject.SetActive(mostrar);
         if (!mostrar) return;
+        fichaVR.localScale = Vector3.one * (letrasGrandes ? 1.26f : 1.13f);
         botonExplorarFichaVR.SetActive(seleccion!=null);
         accesoFichaVR.gameObject.SetActive(seleccion!=null);
         if(seleccion!=null)

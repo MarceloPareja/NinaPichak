@@ -117,7 +117,7 @@ public partial class PaisajeFC
         letrero.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         letrero.GetComponent<MeshRenderer>().sharedMaterial=letrero.font.material;
         letrero.text="ZONA SEGURA";
-        letrero.fontSize=56;letrero.characterSize=.065f;letrero.anchor=TextAnchor.MiddleCenter;
+        letrero.fontSize=56;letrero.characterSize=.065f*GuardiaFC.FactorEscalaActivo;letrero.anchor=TextAnchor.MiddleCenter;
         letrero.color=new Color(.58f,1,.77f);
     }
 

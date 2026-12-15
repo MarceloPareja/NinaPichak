@@ -10,22 +10,24 @@ public partial class GuardiaFC
         var m=informeMision;
         var r=informeEjercicio;
         RectColor(new Rect(0,0,Screen.width,Screen.height),new Color(.012f,.036f,.048f,.77f));
-        float ancho=Mathf.Min(665,Screen.width-28),alto=Mathf.Min(585,Screen.height-26);
+        float ancho=Mathf.Min(EscalaContenedorUI(665f),Screen.width-28);
+        float alto=Mathf.Min(EscalaContenedorUI(585f),Screen.height-26);
         var rect=new Rect((Screen.width-ancho)*.5f,(Screen.height-alto)*.5f,ancho,alto);
         RectColor(rect,FondoOperacion);
         RectColor(new Rect(rect.x,rect.y,ancho,3),Cian);
         GUILayout.BeginArea(new Rect(rect.x+18,rect.y+14,ancho-36,alto-26));
         scrollInforme=GUILayout.BeginScrollView(scrollInforme);
-        int talla=letrasGrandes?18:15;
+        int talla=TallaCuerpoUI(15);
+        int tallaSeccion=TallaCuerpoUI(18);
         Etiqueta((m.Region+" · "+m.Titulo).ToUpperInvariant(),talla,Cian,true);
-        Etiqueta(m.Estado,talla+11,Color.white,true);
+        Etiqueta(m.Estado,TallaTituloUI(26),Color.white,true);
         string progreso=m.IncluyeRescate?$" · {r.Rescatados}/{r.Animales} animales a salvo":"";
         Etiqueta($"{m.Completados}/{m.Pasos.Length} objetivos · {r.Tiempo} de ejercicio"+progreso,talla,TextoSuave);
         GUILayout.Space(10);
-        Etiqueta("Qué hiciste bien",talla+3,Cian,true);
+        Etiqueta("Qué hiciste bien",tallaSeccion,Cian,true);
         Etiqueta(m.Logro,talla,Color.white);
         GUILayout.Space(7);
-        Etiqueta("Qué puedes mejorar",talla+3,AlertaOperacion,true);
+        Etiqueta("Qué puedes mejorar",tallaSeccion,AlertaOperacion,true);
         Etiqueta(m.Mejora,talla,Color.white);
         GUILayout.Space(9);
         for(int i=0;i<m.Pasos.Length;i++)
@@ -50,21 +52,21 @@ public partial class GuardiaFC
     void MostrarInformeMisionVR(ResultadoEjercicioFC r)
     {
         var m=informeMision;
-        tituloInformeVR.transform.localPosition=new Vector3(0,.337f,-.030f);
+        tituloInformeVR.transform.localPosition=new Vector3(0,.365f,-.030f);
         string encabezado=(m.Region+" · "+m.Titulo).ToUpperInvariant();
-        tituloInformeVR.characterSize=.0117f*Mathf.Min(1,31f/encabezado.Length);
+        tituloInformeVR.characterSize=.0128f*Mathf.Min(1,31f/encabezado.Length);
         tituloInformeVR.text=encabezado;
-        datosInformeVR.transform.localPosition=new Vector3(0,.236f,-.029f);
-        datosInformeVR.characterSize=.0097f;
+        datosInformeVR.transform.localPosition=new Vector3(0,.255f,-.029f);
+        datosInformeVR.characterSize=.0106f;
         string resumen=m.IncluyeRescate?$"{r.Rescatados}/{r.Animales} a salvo":$"{r.Apagadas} sectores apagados";
         datosInformeVR.text=$"{m.Estado}\n{m.Completados}/{m.Pasos.Length} objetivos · {resumen}";
         if(!tituloLogroMisionVR)
         {
-            tituloLogroMisionVR=RenglonMisionVR("QUÉ HICISTE BIEN",.138f,.0100f,Cian);
-            logroMisionVR=RenglonMisionVR("",.107f,.0085f,Color.white,TextAnchor.UpperCenter);
-            tituloMejoraMisionVR=RenglonMisionVR("QUÉ PUEDES MEJORAR",-.063f,.0100f,ColorObjetivo);
-            mejoraMisionVR=RenglonMisionVR("",-.094f,.0085f,Color.white,TextAnchor.UpperCenter);
-            exposicionMisionVR=RenglonMisionVR("",-.272f,.0086f,TextoSuave);
+            tituloLogroMisionVR=RenglonMisionVR("QUÉ HICISTE BIEN",.150f,.0110f,Cian);
+            logroMisionVR=RenglonMisionVR("",.115f,.0094f,Color.white,TextAnchor.UpperCenter);
+            tituloMejoraMisionVR=RenglonMisionVR("QUÉ PUEDES MEJORAR",-.068f,.0110f,ColorObjetivo);
+            mejoraMisionVR=RenglonMisionVR("",-.102f,.0094f,Color.white,TextAnchor.UpperCenter);
+            exposicionMisionVR=RenglonMisionVR("",-.295f,.0095f,TextoSuave);
         }
         MostrarDetalleMisionVR(true);
         logroMisionVR.text=PartirInformeVR(m.Logro);
@@ -93,7 +95,7 @@ public partial class GuardiaFC
 
     static string PartirInformeVR(string texto)
     {
-        const int ancho=43;
+        const int ancho=42;
         var lineas=new StringBuilder(texto.Length+5);
         int columna=0;
         foreach(string palabra in texto.Split(' '))

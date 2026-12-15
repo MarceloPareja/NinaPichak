@@ -94,6 +94,7 @@ public partial class GuardiaFC
         habitat=new GameObject(guiada?"Misión · "+MisionGuiadaFC.Titulos[nivel]:"Entrenamiento "+nombres[nivel]).AddComponent<PaisajeFC>();
         habitat.transform.position=new Vector3(4000,0,4000);
         habitat.Crear(nivel,SemillaTerreno(nivel,foco,varianteTerreno),biomaMat,datos,foco!=null);
+        habitat.ConfigurarAudioFuego(sonidoFuego);
         Vector2 inicio=habitat.Inicio;
         sala.puesto.position=habitat.transform.position+new Vector3(inicio.x,habitat.Piso(inicio.x,inicio.y),inicio.y);
         yaw=habitat.OrientacionEntrada;
