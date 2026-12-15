@@ -64,7 +64,7 @@ public partial class PaisajeFC
         var txt=letrero.AddComponent<TextMesh>();
         txt.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         txt.GetComponent<Renderer>().sharedMaterial=txt.font.material;
-        txt.fontSize=56;txt.characterSize=.048f;txt.anchor=TextAnchor.MiddleCenter;
+        txt.fontSize=56;txt.characterSize=.048f*GuardiaFC.FactorEscalaActivo;txt.anchor=TextAnchor.MiddleCenter;
         txt.color=new Color(1,.93f,.69f);txt.text=PuntoDeInteres;
     }
     Vector3 SueloVisual(float x, float z) => new Vector3(x, Piso(x, z) + .045f, z);

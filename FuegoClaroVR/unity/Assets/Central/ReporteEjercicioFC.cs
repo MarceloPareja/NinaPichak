@@ -138,30 +138,32 @@ public partial class GuardiaFC
         if(informeMision!=null){DibujarInformeMision();return;}
         var r=informeEjercicio;
         RectColor(new Rect(0,0,Screen.width,Screen.height),new Color(.012f,.036f,.048f,.77f));
-        float ancho=Mathf.Min(645,Screen.width-28),alto=Mathf.Min(letrasGrandes?520:481,Screen.height-26);
+        float ancho=Mathf.Min(EscalaContenedorUI(645f),Screen.width-28);
+        float alto=Mathf.Min(EscalaContenedorUI(481f),Screen.height-26);
         var rect=new Rect((Screen.width-ancho)*.5f,(Screen.height-alto)*.5f,ancho,alto);
         RectColor(rect,new Color(.022f,.075f,.098f,.99f));
         RectColor(new Rect(rect.x,rect.y,ancho,3),Cian);
         GUILayout.BeginArea(new Rect(rect.x+18,rect.y+14,ancho-36,alto-26));
         scrollInforme=GUILayout.BeginScrollView(scrollInforme);
-        int talla=letrasGrandes?18:15;
+        int talla=TallaCuerpoUI(15);
+        int tallaSub=TallaCuerpoUI(16);
         Etiqueta("REPORTE DEL EJERCICIO",talla,Cian,true);
-        Etiqueta($"{r.Nota} / 100  ·  {r.Estado}",24,Color.white,true);
+        Etiqueta($"{r.Nota} / 100  ·  {r.Estado}",TallaTituloUI(24),Color.white,true);
         Etiqueta($"{r.Zona}  ·  {r.Tiempo}",talla,TextoSuave);
         GUILayout.Space(8);
-        Etiqueta($"Control del fuego  ·  {r.Control}/{r.MaxControl}",talla+1,Cian,true);
+        Etiqueta($"Control del fuego  ·  {r.Control}/{r.MaxControl}",tallaSub,Cian,true);
         Etiqueta($"Sectores apagados por ti  {r.Apagadas} de {r.Afectadas} alcanzados · Activos  {r.Activas}",talla,Color.white);
-        Etiqueta($"Uso del agua  ·  {r.Agua}/{r.MaxAgua}",talla+1,Cian,true);
+        Etiqueta($"Uso del agua  ·  {r.Agua}/{r.MaxAgua}",tallaSub,Cian,true);
         Etiqueta($"{r.Litros:F1} L usados · {r.Precision:P0} aplicado directamente a llamas",talla,Color.white);
-        Etiqueta($"Zanjas  ·  {r.Zanjas}/{r.MaxZanjas}",talla+1,Cian,true);
+        Etiqueta($"Zanjas  ·  {r.Zanjas}/{r.MaxZanjas}",tallaSub,Cian,true);
         Etiqueta($"{r.Tramos} tramos · {r.Conectados*PropagacionFC.Paso:F0} m conectados · {r.ConEfecto} frenaron el avance",talla,Color.white);
         if(r.Animales>0)
         {
-            Etiqueta($"Rescate animal  ·  {r.Rescate}/25",talla+1,Cian,true);
+            Etiqueta($"Rescate animal  ·  {r.Rescate}/25",tallaSub,Cian,true);
             Etiqueta($"{r.Rescatados} de {r.Animales} a salvo · {r.TrasladosSeguros} traslados sin exposición al frente",talla,Color.white);
         }
         GUILayout.Space(7);
-        Etiqueta(retiradaMedica?"Retirada por exposición":"Estado del personaje",talla+1,retiradaMedica?AlertaOperacion:Cian,true);
+        Etiqueta(retiradaMedica?"Retirada por exposición":"Estado del personaje",tallaSub,retiradaMedica?AlertaOperacion:Cian,true);
         Etiqueta($"Salud {salud:F0} % · Oxígeno {oxigeno:F0} % · Hidratación {hidratacion:F0} % · Quemaduras {quemaduras:F0} %",talla,Color.white);
         Etiqueta($"Apoyo aéreo · {habitat.DescargasAereas} descargas completadas",talla,Color.white);
         GUILayout.FlexibleSpace();
@@ -181,15 +183,16 @@ public partial class GuardiaFC
         if(!panelInformeVR)
         {
             panelInformeVR=Nodo("Reporte del ejercicio RV",transform);
-            PiezaEquipo(panelInformeVR,PrimitiveType.Cube,Vector3.zero,new Vector3(1.17f,.83f,.028f),Quaternion.identity,sala.Tinta("1A303B"));
-            PiezaEquipo(panelInformeVR,PrimitiveType.Cube,new Vector3(0,.405f,-.019f),new Vector3(1.17f,.023f,.019f),Quaternion.identity,sala.Tinta("62BAB0"));
-            tituloInformeVR=TextoFichaVR("",new Vector3(0,.284f,-.030f),.0148f);
-            datosInformeVR=TextoFichaVR("",new Vector3(0,-.019f,-.029f),.0109f);
-            pieInformeVR=TextoFichaVR("Gatillo derecho · repetir   /   X · atlas",new Vector3(0,-.345f,-.029f),.0108f);
+            PiezaEquipo(panelInformeVR,PrimitiveType.Cube,Vector3.zero,new Vector3(1.26f,.90f,.028f),Quaternion.identity,sala.Tinta("1A303B"));
+            PiezaEquipo(panelInformeVR,PrimitiveType.Cube,new Vector3(0,.439f,-.019f),new Vector3(1.26f,.025f,.019f),Quaternion.identity,sala.Tinta("62BAB0"));
+            tituloInformeVR=TextoFichaVR("",new Vector3(0,.305f,-.030f),.0160f);
+            datosInformeVR=TextoFichaVR("",new Vector3(0,-.019f,-.029f),.0118f);
+            pieInformeVR=TextoFichaVR("Gatillo derecho · repetir   /   X · atlas",new Vector3(0,-.375f,-.029f),.0116f);
             foreach(var texto in new[]{tituloInformeVR,datosInformeVR,pieInformeVR})
                 texto.transform.SetParent(panelInformeVR,false);
             panelInformeVR.gameObject.SetActive(false);
         }
+        ActualizarTamanoInformeVR();
         if(panelInformeVR.gameObject.activeSelf)return;
         var vista=sala.vista.transform;
         panelInformeVR.SetPositionAndRotation(vista.position+vista.forward*1.42f-vista.up*.09f,vista.rotation);
@@ -201,10 +204,10 @@ public partial class GuardiaFC
             return;
         }
         MostrarDetalleMisionVR(false);
-        tituloInformeVR.transform.localPosition=new Vector3(0,.284f,-.030f);
-        tituloInformeVR.characterSize=.0148f;
+        tituloInformeVR.transform.localPosition=new Vector3(0,.305f,-.030f);
+        tituloInformeVR.characterSize=.0160f;
         datosInformeVR.transform.localPosition=new Vector3(0,-.019f,-.029f);
-        datosInformeVR.characterSize=.0109f;
+        datosInformeVR.characterSize=.0118f;
         tituloInformeVR.text=$"REPORTE DEL EJERCICIO\n{r.Nota} / 100  ·  {r.Estado}";
         datosInformeVR.text=$"Tiempo {r.Tiempo}\nControl {r.Control}/{r.MaxControl} · Apagados {r.Apagadas} · Activos {r.Activas}\n"
             +$"Agua {r.Agua}/{r.MaxAgua} · {r.Litros:F1} L · {r.Precision:P0} a las llamas\n"
@@ -213,5 +216,10 @@ public partial class GuardiaFC
             datosInformeVR.text+=$"\nRescate {r.Rescate}/25 · {r.Rescatados}/{r.Animales} a salvo\n{r.TrasladosSeguros} traslados sin exposición";
         datosInformeVR.text+=$"\nSalud {salud:F0}% · Quemaduras {quemaduras:F0}% · {habitat.DescargasAereas} descargas";
         panelInformeVR.gameObject.SetActive(true);
+    }
+
+    void ActualizarTamanoInformeVR()
+    {
+        if(panelInformeVR)panelInformeVR.localScale=Vector3.one*(letrasGrandes?1.22f:1.12f);
     }
 }

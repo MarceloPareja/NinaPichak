@@ -11,6 +11,7 @@ using XRFeatures=UnityEngine.XR.CommonUsages;
 [RequireComponent(typeof(SalaFC))]
 public partial class GuardiaFC:MonoBehaviour {
     public string api="https://fuegoclaro-backend.onrender.com/api/v1";
+    public AudioClip sonidoFuego;
     static readonly string[] ids={"all","costa","sierra","amazonia","galapagos"};
     static readonly string[] nombres={"Ecuador","Costa","Sierra","Oriente","Insular"};
     const int PorPagina=18;
@@ -47,6 +48,9 @@ public partial class GuardiaFC:MonoBehaviour {
     void OnDisable(){foreach(var a in new[]{caminar,girar,gatillo,volver})a?.Dispose();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
     Transform Nodo(string nombre,Transform padre){var t=new GameObject(nombre).transform;t.SetParent(padre,false);return t;}
     void Start(){
+#if UNITY_EDITOR
+        if(!sonidoFuego)sonidoFuego=UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Nature - Essentials/Ambiance_Fire_Big_Loop_Mono.wav");
+#endif
         sala=GetComponent<SalaFC>();
         foreach(Transform t in transform)if(t.name.StartsWith("Provincia")||t.name.StartsWith("Rotulo GALÁPAGOS")||t.name.StartsWith("Rotulo ECUADOR "))t.gameObject.SetActive(false);
         dem=new[]{new RelieveFC("continente"),new RelieveFC("islas")};
@@ -142,6 +146,7 @@ public partial class GuardiaFC:MonoBehaviour {
         if(cmd.StartsWith("ZONA_")&&int.TryParse(cmd.Substring(5),out int zona)){Enfocar(zona);return;}
         switch(cmd){
         case "CONSULTA":MostrarConsulta(!consultaAbierta);break;
+        case "TEXTO_GRANDE":AlternarTexto();break;
         case "ATLAS_MISIONES":MostrarMenuAtlasVR(true);break;
         case "ATLAS_MAPA":MostrarMenuAtlasVR(false);break;
         case "CAPA_FOCOS":if(riesgo){riesgo=false;Redibujar();}break;

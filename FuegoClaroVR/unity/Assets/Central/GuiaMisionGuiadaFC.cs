@@ -293,17 +293,23 @@ public partial class GuardiaFC
         {
             guiaMisionVR=Nodo("Objetivo guiado RV",transform);
             PiezaEquipo(guiaMisionVR,PrimitiveType.Cube,new Vector3(0,0,.015f),
-                new Vector3(.83f,.282f,.032f),Quaternion.identity,sala.Tinta("142B35"));
-            textoMisionVR=TextoFichaVR("",Vector3.zero,.0104f);
+                new Vector3(.90f,.31f,.032f),Quaternion.identity,sala.Tinta("142B35"));
+            textoMisionVR=TextoFichaVR("",Vector3.zero,.0112f);
             textoMisionVR.transform.SetParent(guiaMisionVR,false);
             textoMisionVR.transform.localPosition=Vector3.back*.009f;
             textoMisionVR.color=Color.white;
         }
+        ActualizarTamanoGuiaMisionVR();
         var vista=sala.vista.transform;
         guiaMisionVR.SetPositionAndRotation(vista.position+vista.forward*1.13f-vista.right*.30f-vista.up*.30f,vista.rotation);
         guiaMisionVR.gameObject.SetActive(true);
         textoMisionVR.text=TituloGuiaMision()+"\n"+InstruccionGuiaMision(true)+"\n"+
             EstadoGuiaMision()+"\nAgarre izq. · Abrir mapa";
+    }
+
+    void ActualizarTamanoGuiaMisionVR()
+    {
+        if(guiaMisionVR)guiaMisionVR.localScale=Vector3.one*(letrasGrandes?1.24f:1.12f);
     }
 
     void OcultarGuiaMision()

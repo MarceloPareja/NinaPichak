@@ -58,6 +58,7 @@ public partial class PaisajeFC
         }
         relojFrente+=delta;
         if(frenteSucio&&relojFrente>=.27f)DibujarFrente(jugador);
+        ActualizarAudioFuego(jugador);
     }
 
     void DibujarFrente(Vector2 jugador)
@@ -117,7 +118,7 @@ public partial class PaisajeFC
         if(propagacion==null||sector<0)return false;
         bool alcanza=propagacion.AplicarAgua(sector,dosis);
         frenteSucio|=alcanza;
-        if(alcanza&&propagacion.Activas==0)DibujarFrente(jugador);
+        if(alcanza&&propagacion.Activas==0){DibujarFrente(jugador);ActualizarAudioFuego(jugador);}
         return alcanza;
     }
 

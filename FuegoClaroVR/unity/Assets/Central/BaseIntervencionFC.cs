@@ -114,7 +114,7 @@ public partial class PaisajeFC
         label.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         label.GetComponent<Renderer>().sharedMaterial=label.font.material;
         label.anchor=TextAnchor.MiddleCenter;label.alignment=TextAlignment.Center;
-        label.fontSize=48;label.characterSize=talla;label.color=color;
+        label.fontSize=48;label.characterSize=talla*GuardiaFC.FactorEscalaActivo;label.color=color;
     }
 
     internal Suministro SuministroCercano(Ray vista,Vector3 jugador,bool pala,bool mascara,bool manguera)

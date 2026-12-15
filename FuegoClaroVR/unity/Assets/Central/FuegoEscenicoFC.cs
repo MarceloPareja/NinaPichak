@@ -9,6 +9,9 @@ public partial class PaisajeFC
     Mesh mallaFuego;
     Material materialFuego, materialHumo;
     GeometriaFuego formasFuego;
+    AudioSource fuenteFuego;
+    const float DistanciaMinimaAudioFuego=2.5f;
+    const float DistanciaMaximaAudioFuego=42f;
 
     void PrepararFuegoEscenico()
     {
@@ -79,6 +82,72 @@ public partial class PaisajeFC
         renderer.sharedMaterials=new[]{materialFuego,materialHumo};
         renderer.shadowCastingMode=ShadowCastingMode.Off;
         renderer.receiveShadows=false;
+    }
+
+    internal void ConfigurarAudioFuego(AudioClip clip)
+    {
+        if(!hayFuego||!clip)return;
+        if(!fuenteFuego)
+        {
+            var nodoAudio=new GameObject("Audio del fuego");
+            nodoAudio.transform.SetParent(transform,false);
+            fuenteFuego=nodoAudio.AddComponent<AudioSource>();
+        }
+        fuenteFuego.clip=clip;
+        fuenteFuego.loop=true;
+        fuenteFuego.playOnAwake=false;
+        fuenteFuego.spatialBlend=1f;
+        fuenteFuego.rolloffMode=AudioRolloffMode.Linear;
+        fuenteFuego.minDistance=DistanciaMinimaAudioFuego;
+        fuenteFuego.maxDistance=DistanciaMaximaAudioFuego;
+        fuenteFuego.dopplerLevel=0f;
+        fuenteFuego.spread=45f;
+        fuenteFuego.volume=0f;
+        fuenteFuego.transform.localPosition=SueloVisual(claroFuego)+Vector3.up*1.2f;
+    }
+
+    void ActualizarAudioFuego(Vector2 jugador)
+    {
+        if(!fuenteFuego)return;
+        if(propagacion==null||propagacion.Activas<=0)
+        {
+            fuenteFuego.volume=0f;
+            if(fuenteFuego.isPlaying)fuenteFuego.Stop();
+            return;
+        }
+        int total=PropagacionFC.Lado*PropagacionFC.Lado;
+        float minSqrDist=float.MaxValue;
+        Vector2 masCercana=claroFuego;
+        float intensidad=0f;
+        for(int i=0;i<total;i++)
+        {
+            if(!propagacion.Arde(i))continue;
+            Vector2 pos=i==propagacion.Origen?claroFuego:PropagacionFC.Posicion(i);
+            float sqrDist=(pos-jugador).sqrMagnitude;
+            if(sqrDist>=minSqrDist)continue;
+            minSqrDist=sqrDist;
+            masCercana=pos;
+            intensidad=propagacion.Intensidad(i);
+        }
+        if(minSqrDist==float.MaxValue)
+        {
+            fuenteFuego.volume=0f;
+            if(fuenteFuego.isPlaying)fuenteFuego.Stop();
+            return;
+        }
+        float dist=Mathf.Sqrt(minSqrDist);
+        fuenteFuego.transform.localPosition=SueloVisual(masCercana)+Vector3.up*1.2f;
+        float proximidad=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(DistanciaMinimaAudioFuego,DistanciaMaximaAudioFuego,dist));
+        float volumen=proximidad*Mathf.Lerp(.35f,.95f,intensidad);
+        fuenteFuego.volume=volumen;
+        if(volumen>.001f)
+        {
+            if(!fuenteFuego.isPlaying)fuenteFuego.Play();
+        }
+        else if(fuenteFuego.isPlaying)
+        {
+            fuenteFuego.Pause();
+        }
     }
 
     void LlamasEnCelda(Vector2 centro,float potencia,int indice,bool principal,bool cerca)

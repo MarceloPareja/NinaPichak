@@ -19,7 +19,8 @@ public static class MontarCentral {
         var sc=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
         SceneManager.SetActiveScene(sc);
         var go=new GameObject("Central de emergencias"); var sala=go.AddComponent<SalaFC>();
-        sala.Construir(); go.AddComponent<GuardiaFC>();
+        sala.Construir(); var guardia=go.AddComponent<GuardiaFC>();
+        guardia.sonidoFuego=AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Nature - Essentials/Ambiance_Fire_Big_Loop_Mono.wav");
         RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight=new Color(.78f,.83f,.84f);
         AssetDatabase.CreateFolder(carpeta,"Modelos");

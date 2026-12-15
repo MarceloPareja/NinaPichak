@@ -97,7 +97,9 @@ public partial class GuardiaFC
     Transform marcadorVR;
     Material materialPlanoVR;
     TextMesh estadoMapaVR;
-    float LadoMinimapa=>Mathf.Clamp(Mathf.Min(Screen.height*.24f,Screen.width*.30f),107,184);
+    float LadoMinimapa => Mathf.Clamp(
+        Mathf.Min(Screen.height * (letrasGrandes ? .29f : .26f), Screen.width * (letrasGrandes ? .35f : .32f)),
+        letrasGrandes ? 148f : 130f, letrasGrandes ? 255f : 225f);
 
     Vector2 MarcaJugador()
     {
@@ -166,21 +168,27 @@ public partial class GuardiaFC
         {
             etiquetaMapa=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold,richText=true};
         }
-        etiquetaMapa.fontSize=letrasGrandes?14:12;
+        etiquetaMapa.fontSize=TallaLeyendaUI(12);
         etiquetaMapa.normal.textColor=new Color(.87f,.94f,.94f);
         float lado=LadoMinimapa;
-        float yMapa=Screen.width<(letrasGrandes?622:592)?222:16;
+        float anchoMarco=Mathf.Max(lado+16,EscalaContenedorUI(188f));
+        float cabMapa=etiquetaMapa.fontSize+8;
+        float lineaMapa=etiquetaMapa.fontSize+5;
         bool guiada=misionGuiada!=null;
-        var marco=new Rect(Screen.width-lado-26,yMapa,lado+14,lado+(guiada?101:82));
+        float altoLeyenda=(guiada?4:3)*lineaMapa+8;
+        var estadoPanel=RectPanelEstadoOperativo;
+        float xMapa=Screen.width-anchoMarco-14;
+        float yMapa=xMapa<estadoPanel.xMax+14?estadoPanel.yMax+10:16;
+        var marco=new Rect(xMapa,yMapa,anchoMarco,cabMapa+lado+altoLeyenda);
         RectColor(marco,new Color(.025f,.075f,.087f,.95f));
         RectColor(new Rect(marco.x,marco.y,marco.width,2),new Color(.39f,.73f,.61f));
-        GUI.Label(new Rect(marco.x+8,marco.y+3,lado,20),"<color=#D1F0E3>MAPA DEL SECTOR</color>",etiquetaMapa);
-        var lienzo=new Rect(marco.x+7,marco.y+22,lado,lado);
+        GUI.Label(new Rect(marco.x+8,marco.y+3,anchoMarco-16,cabMapa),"<color=#D1F0E3>MAPA DEL SECTOR</color>",etiquetaMapa);
+        var lienzo=new Rect(marco.x+(anchoMarco-lado)*.5f,marco.y+cabMapa,lado,lado);
         Vector2 jugador=MarcaJugador();
         Rect ventana=VentanaMinimapa(jugador);
         GUI.DrawTextureWithTexCoords(lienzo,habitat.PlanoMinimapa,ventana);
         if(habitat.MapaFuego)GUI.DrawTextureWithTexCoords(lienzo,habitat.MapaFuego,ventana);
-        GUI.Label(new Rect(lienzo.center.x-4,lienzo.y+2,17,16),"<color=#E0F7E4>N</color>",etiquetaMapa);
+        GUI.Label(new Rect(lienzo.center.x-6,lienzo.y+2,24,cabMapa),"<color=#E0F7E4>N</color>",etiquetaMapa);
         if(guiada&&destinoMisionVisible)
         {
             Vector2 objetivo=EnVentanaMinimapa(CoordenadaMinimapa(destinoMision),ventana);
@@ -193,11 +201,11 @@ public partial class GuardiaFC
         GUIUtility.RotateAroundPivot(sala.puesto.eulerAngles.y,pos);
         GUI.DrawTexture(new Rect(pos.x-8,pos.y-8,16,16),FlechaMinimapa());
         GUI.matrix=original;
-        float pie=lienzo.yMax;
-        GUI.Label(new Rect(marco.x+6,pie+1,lado+5,19),"<color=#FF8055>●</color> Fuego   <color=#4EDDEF>—</color> Zanja",etiquetaMapa);
-        GUI.Label(new Rect(marco.x+6,pie+19,lado+5,19),"<color=#FFDA55>◆</color> Animal   <color=#4EEF93>◇</color> Refugio",etiquetaMapa);
-        GUI.Label(new Rect(marco.x+6,pie+38,lado+5,19),"<color=#94E4FF>■</color> Base   M Ocultar",etiquetaMapa);
-        if(guiada)GUI.Label(new Rect(marco.x+6,pie+57,lado+5,19),"<color=#FFD561>◈</color> Objetivo   H Ayuda",etiquetaMapa);
+        float pie=lienzo.yMax+3;
+        GUI.Label(new Rect(marco.x+8,pie,anchoMarco-14,lineaMapa),"<color=#FF8055>●</color> Fuego   <color=#4EDDEF>—</color> Zanja",etiquetaMapa);
+        GUI.Label(new Rect(marco.x+8,pie+lineaMapa,anchoMarco-14,lineaMapa),"<color=#FFDA55>◆</color> Animal   <color=#4EEF93>◇</color> Refugio",etiquetaMapa);
+        GUI.Label(new Rect(marco.x+8,pie+lineaMapa*2,anchoMarco-14,lineaMapa),"<color=#94E4FF>■</color> Base   M Ocultar",etiquetaMapa);
+        if(guiada)GUI.Label(new Rect(marco.x+8,pie+lineaMapa*3,anchoMarco-14,lineaMapa),"<color=#FFD561>◈</color> Objetivo   H Ayuda",etiquetaMapa);
     }
 
     void ActualizarPlanoVR()
@@ -227,9 +235,10 @@ public partial class GuardiaFC
             marcadorVR=marca.transform;
             marcadorVR.SetParent(planoVR.transform,false);
             marcadorVR.localScale=Vector3.one*.037f;
-            estadoMapaVR=TextoFichaVR("",new Vector3(0,.79f,-.025f),.0102f);
+            estadoMapaVR=TextoFichaVR("",new Vector3(0,.81f,-.025f),.0112f);
             estadoMapaVR.transform.SetParent(planoVR.transform,false);
         }
+        ActualizarTamanoMapaVR();
         var vista=sala.vista.transform;
         planoVR.SetActive(true);
         materialPlanoVR.SetTexture("_BaseMap",habitat.PlanoMinimapa);
@@ -249,6 +258,11 @@ public partial class GuardiaFC
         materialPlanoVR.SetVector("_ObjetivoMapa",new Vector4(objetivo.x,objetivo.y,destinoMisionVisible?1:0,0));
         Vector2 p=EnVentanaMinimapa(jugador,ventana);
         marcadorVR.localPosition=new Vector3(p.x-.5f,p.y-.5f,-.017f);
+    }
+
+    void ActualizarTamanoMapaVR()
+    {
+        if(planoVR)planoVR.transform.localScale=Vector3.one*(.39f*(letrasGrandes?1.24f:1.12f));
     }
 
     void DestruirMinimapa()
