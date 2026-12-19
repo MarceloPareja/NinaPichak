@@ -6,6 +6,7 @@ public partial class GuardiaFC
 {
     Material placaMaterial,materialBaliza;
     Mesh mallaBaliza,mallaGrupo;
+    const float TamanoBaliza=.034f;
     Transform placaAtlas;
     MaterialPropertyBlock tonoBaliza;
 
@@ -34,7 +35,6 @@ public partial class GuardiaFC
         if(!mallaBaliza)mallaBaliza=GeometriaBaliza(false);
         var go=Nodo("Señal FIRMS "+deteccion.id,contenido).gameObject;
         go.transform.localPosition=posicion;
-        go.transform.localScale=Vector3.one*(.050f/escala);
         var volumen=go.AddComponent<BoxCollider>();
         volumen.center=new Vector3(0,.55f,0);volumen.size=new Vector3(1.72f,1.60f,1.72f);
         go.AddComponent<MeshFilter>().sharedMesh=mallaBaliza;
@@ -57,7 +57,7 @@ public partial class GuardiaFC
         if(seleccionada)tono=new Color(.31f,1,.89f);
         tonoBaliza.SetColor("_ColorSenal",tono);
         nodo.GetComponent<Renderer>().SetPropertyBlock(tonoBaliza);
-        nodo.transform.localScale=Vector3.one*((seleccionada?.064f:.050f)/escala);
+        nodo.transform.localScale=Vector3.one*((seleccionada?.047f:TamanoBaliza)/(escala*Mathf.Pow(1.5f,NivelAgrupacion)));
     }
 
     void DestruirProyectorAtlas()

@@ -4,7 +4,7 @@ Abrir el proyecto unity en Unity 6000.6.4f1 y reproducir Assets/Central/CentralE
 ## Atlas
 Seleccionar una región o pulsar sobre el país. En PC, usar la rueda para ampliar, arrastrar con el botón derecho para girar e inclinar y con el central para desplazar. Centrar recupera la vista regional. El menú permite recorrer la sala con WASD y regresar con Esc. En PC VR, apuntar a la botonera con el mando derecho y pulsar el gatillo. La palanca izquierda mueve al participante y la derecha gira su orientación.
 
-Detecciones ofrece páginas de hasta 18 registros y filtros por sensor. Una señal puede agrupar varios focos cercanos de la página. Pulsarla repetidamente recorre sus registros. Predicción ofrece 0, 1, 3 y 7 días. Pulsar sobre el terreno consulta la probabilidad disponible en la celda. Gris indica falta de datos. Actualizar consulta la API de FuegoClaro.
+Detecciones muestra todos los registros cargados para la región y el sensor seleccionados, agrupados por cercanía. Acercar el mapa separa los grupos y pulsar una baliza repetidamente recorre sus registros. El atlas consulta la API de Fuego Claro al iniciar y también desde Actualizar datos. El archivo local de NASA FIRMS está disponible mientras carga la API y cuando la API falla o solo ofrece datos de muestra. Predicción ofrece 0, 1, 3 y 7 días. Pulsar sobre el terreno consulta la probabilidad de la celda. Gris indica falta de datos.
 
 ## Terrenos
 Elegir Costa, Sierra, Oriente o Insular y pulsar Mapa original. Cada región tiene un terreno circular de radio 205 m, con colisión del suelo y zona llana de práctica en el centro. WASD mueve y Shift acelera. Al cerrar el ejercicio se puede repetir, generar otra variante o volver al atlas desde el reporte.

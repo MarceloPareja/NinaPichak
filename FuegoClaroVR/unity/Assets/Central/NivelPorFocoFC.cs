@@ -93,9 +93,9 @@ public partial class GuardiaFC
         relieveDelTerreno=datos;
         habitat=new GameObject(guiada?"Misión · "+MisionGuiadaFC.Titulos[nivel]:"Entrenamiento "+nombres[nivel]).AddComponent<PaisajeFC>();
         habitat.transform.position=new Vector3(4000,0,4000);
-        habitat.ConfigurarAudioFuego(sonidoFuego);
-        habitat.Crear(nivel,SemillaTerreno(nivel,foco,varianteTerreno),biomaMat,datos,foco!=null,coordenadasFoco);
         Vector2? coordenadasFoco=foco!=null?new Vector2(foco.longitude,foco.latitude):null;
+        habitat.Crear(nivel,SemillaTerreno(nivel,foco,varianteTerreno),biomaMat,datos,foco!=null,coordenadasFoco);
+        habitat.ConfigurarAudioFuego(sonidoFuego);
         Vector2 inicio=habitat.Inicio;
         sala.puesto.position=habitat.transform.position+new Vector3(inicio.x,habitat.Piso(inicio.x,inicio.y),inicio.y);
         yaw=habitat.RumboPanorama??habitat.OrientacionEntrada;

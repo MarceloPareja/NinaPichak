@@ -14,15 +14,15 @@ public partial class GuardiaFC:MonoBehaviour {
     public AudioClip sonidoFuego;
     static readonly string[] ids={"all","costa","sierra","amazonia","galapagos"};
     static readonly string[] nombres={"Ecuador","Costa","Sierra","Oriente","Insular"};
-    const int PorPagina=18;
+    const int LoteFocos=5000;
     SalaFC sala; Transform pivot,contenido,mandos;
     RelieveFC[] dem; HorizonteFC[] capas; Dictionary<int,CeldaFC> celdas;
     Material mapaMat,biomaMat;
-    DatosFC archivo; readonly Dictionary<int,DeteccionFC[]> enLinea=new Dictionary<int,DeteccionFC[]>();
-    readonly Dictionary<int,string> modos=new Dictionary<int,string>();
+    DatosFC archivo;
+    DeteccionFC[] enLinea;
     readonly Dictionary<GameObject,DeteccionFC> marcas=new Dictionary<GameObject,DeteccionFC>();
     readonly Dictionary<GameObject,RelieveFC> superficies=new Dictionary<GameObject,RelieveFC>();
-    readonly Dictionary<GameObject,List<DeteccionFC>> grupos=new Dictionary<GameObject,List<DeteccionFC>>(); List<DeteccionFC> lista; int region,pagina,horizonte=3; string sensor="TODOS",detalle="",estado="";
+    readonly Dictionary<GameObject,List<DeteccionFC>> grupos=new Dictionary<GameObject,List<DeteccionFC>>(); int region,horizonte=3; string sensor="TODOS",detalle="",estado="";
     float zoom=1,azimut,inclinacion=53,escala=1; Vector3 centro,pan; bool riesgo,consulta,libre;
     GameObject marcaActiva; DeteccionFC seleccion;
     PaisajeFC habitat;
@@ -56,21 +56,23 @@ public partial class GuardiaFC:MonoBehaviour {
         dem=new[]{new RelieveFC("continente"),new RelieveFC("islas")};
         capas=JsonUtility.FromJson<RiesgoFC>(Resources.Load<TextAsset>("predicciones").text).layers;
         archivo=JsonUtility.FromJson<DatosFC>(Resources.Load<TextAsset>("atlasFocos").text);
+        archivo.data=OrdenarFocos(archivo.data);
         mapaMat=new Material(Resources.Load<Shader>("ProyeccionAtlas"));
         biomaMat=new Material(Resources.Load<Shader>("Atlas"));biomaMat.SetFloat("_Contours",0);
         pivot=Nodo("Proyector topográfico",transform); contenido=Nodo("Cartografía",pivot);
         mandos=Nodo("Terminal de cartografía",transform); CrearMandos(); CrearFichaVR(); Marco(); PrepararConsola();
         laser= Nodo("Puntero",transform).gameObject.AddComponent<LineRenderer>();laser.positionCount=2;laser.startWidth=.006f;laser.endWidth=.003f;laser.sharedMaterial=sala.seleccionado;laser.enabled=false;
         Enfocar(0);CamaraMesa();
+        if(!string.IsNullOrWhiteSpace(api))StartCoroutine(Actualizar());
     }
     void CamaraMesa(){sala.puesto.SetPositionAndRotation(new Vector3(0,0,-3.85f),Quaternion.identity);yaw=0;pitch=0;fasePasos=0;intensidadPasos=0;
         sala.vista.transform.localPosition=new Vector3(0,1.78f,0);sala.vista.transform.localRotation=Quaternion.identity;sala.vista.farClipPlane=1500;AplicarCamaraAtlas();}
-    public void Enfocar(int r){region=r;pagina=0;zoom=1;azimut=0;pan=Vector3.zero;inclinacion=53;detalle="";Redibujar();}
+    public void Enfocar(int r){region=r;zoom=1;azimut=0;pan=Vector3.zero;inclinacion=53;detalle="";Redibujar();}
     void Limpiar(){
         foreach(var p in superficies){Destroy(p.Key.GetComponent<MeshFilter>().sharedMesh);p.Key.SetActive(false);Destroy(p.Key);}superficies.Clear();
         LimpiarPuntos();
     }
-    void LimpiarPuntos(){foreach(var p in marcas){p.Key.SetActive(false);Destroy(p.Key);}marcas.Clear();grupos.Clear();seleccion=null;marcaActiva=null;detalle="";ActualizarFichaVR();}
+    void LimpiarPuntos(){foreach(var p in marcas){p.Key.SetActive(false);Destroy(p.Key);}marcas.Clear();grupos.Clear();seleccion=null;marcaActiva=null;focoEnMira=null;detalle="";ActualizarFichaVR();}
     void Redibujar(){
         Limpiar();celdas=new Dictionary<int,CeldaFC>();foreach(var c in capas[horizonte].cells)celdas[RelieveFC.Key(c.lon,c.lat)]=c;
         Bounds bounds=new Bounds();bool primero=true;
@@ -86,22 +88,43 @@ public partial class GuardiaFC:MonoBehaviour {
         AjustarPlacaAtlas();
         Puntos();Transformar();
     }
-    void Puntos(){
+    int totalFocos;
+    int NivelAgrupacion=>Mathf.FloorToInt(Mathf.Log(zoom,1.5f));
+
+    void Puntos(bool conservarFicha=false){
+        string idSeleccion=conservarFicha?seleccion?.id:null;
         LimpiarPuntos();
-        var datos=enLinea.TryGetValue(region,out var online)?online:archivo.data;
-        lista=datos.Where(d=>(region==0||d.region_id==ids[region]) && (sensor=="TODOS"||d.sensor==sensor)).OrderByDescending(d=>d.acq_date).ThenByDescending(d=>d.acq_time_local).ToList();
-        pagina=Mathf.Clamp(pagina,0,Mathf.Max(0,(lista.Count-1)/PorPagina));
-        if(!riesgo)foreach(var d in lista.Skip(pagina*PorPagina).Take(PorPagina)){
-                        var m=dem[d.longitude< -85?1:0];
-            Vector3 pos=RelieveFC.Pos(d.longitude,d.latitude,m.Elev(d.longitude,d.latitude))+Vector3.up*(.016f/escala);
-            var vecino=marcas.Keys.FirstOrDefault(g=>Vector3.Distance(g.transform.localPosition,pos)*escala<.043f);
-            if(vecino!=null){grupos[vecino].Add(d);MostrarAgrupacion(vecino);continue;}
-            var go=CrearBaliza(d,pos);
-            grupos[go]=new List<DeteccionFC>{d};marcas[go]=d;
+        totalFocos=0;
+        var fuente=enLinea??archivo.data;
+        DeteccionFC deteccionSeleccionada=null;
+        if(!riesgo){
+            float lado=.064f/(escala*Mathf.Pow(1.5f,NivelAgrupacion));
+            var celdasFocos=new Dictionary<Vector2Int,GameObject>();
+            foreach(var d in fuente){
+                if((region!=0&&d.region_id!=ids[region])||(sensor!="TODOS"&&d.sensor!=sensor))continue;
+                totalFocos++;
+                if(idSeleccion==d.id)deteccionSeleccionada=d;
+                var m=dem[d.longitude< -85?1:0];
+                Vector3 pos=RelieveFC.Pos(d.longitude,d.latitude,m.Elev(d.longitude,d.latitude))+Vector3.up*(.016f/escala);
+                var celda=new Vector2Int(Mathf.FloorToInt(pos.x/lado),Mathf.FloorToInt(pos.z/lado));
+                if(celdasFocos.TryGetValue(celda,out var baliza)){
+                    var grupo=grupos[baliza];
+                    grupo.Add(d);
+                    if(grupo.Count==2)MostrarAgrupacion(baliza);
+                    continue;
+                }
+                baliza=CrearBaliza(d,pos);
+                celdasFocos.Add(celda,baliza);
+                grupos.Add(baliza,new List<DeteccionFC>{d});
+                marcas.Add(baliza,d);
+            }
         }
-        sala.fuente.text=riesgo?"Susceptibilidad · "+capas[horizonte].date+" · "+capas[horizonte].days+" días":(enLinea.ContainsKey(region)?"API · "+modos[region]:"Archivo NASA FIRMS")+" · "+lista.Count+" detecciones";
-        if(estadoDatosVR)estadoDatosVR.text=riesgo?$"{EtiquetaRegion(region)} · Riesgo a {capas[horizonte].days} d":$"{EtiquetaRegion(region)} · {lista.Count} detecciones";
+        sala.fuente.text=riesgo?"Susceptibilidad · "+capas[horizonte].date+" · "+capas[horizonte].days+" días":
+            enLinea!=null?"API Fuego Claro · NASA FIRMS":"Archivo local · NASA FIRMS";
+        if(estadoDatosVR)estadoDatosVR.text=riesgo?$"{EtiquetaRegion(region)} · Riesgo a {capas[horizonte].days} d":
+            $"{(enLinea!=null?"API":"Archivo local")} · {totalFocos:N0} detecciones";
         sala.lectura.text=nombres[region]+(riesgo?"   /   PREDICCIÓN":"   /   DETECCIONES");
+        if(deteccionSeleccionada!=null)Elegir(deteccionSeleccionada);
     }
     void Elegir(DeteccionFC d){
         if(libre && !habitat && !XRSettings.isDeviceActive) ModoLibre(false);
@@ -131,16 +154,47 @@ public partial class GuardiaFC:MonoBehaviour {
         sala.lectura.text=detalle;ActualizarFichaVR();
     }
     IEnumerator Actualizar(){
-        int r=region;consulta=true;estado="Consultando FuegoClaro…";
-        using(var req=UnityWebRequest.Get(api.TrimEnd('/')+"/detections?limit=355&order=desc&region_id="+ids[r])){
-            req.timeout=15;yield return req.SendWebRequest();
-            try{
-                if(req.result!=UnityWebRequest.Result.Success)throw new Exception();
-                var resp=JsonUtility.FromJson<DatosFC>(req.downloadHandler.text);if(resp?.data==null||resp.meta==null)throw new Exception();
-                enLinea[r]=resp.data;modos[r]=resp.meta.data_mode;estado="API cargada · "+nombres[r];if(r==region){pagina=0;Puntos();}
-            }catch{estado="API sin respuesta · se conserva el archivo disponible";}
-        }consulta=false;
+        consulta=true;
+        estado="Consultando API Fuego Claro…";
+        var registros=new Dictionary<string,DeteccionFC>(StringComparer.Ordinal);
+        string periodo="";
+        int offset=0;
+        while(true){
+            using var req=UnityWebRequest.Get(api.TrimEnd('/')+$"/detections?limit={LoteFocos}&offset={offset}&order=desc{periodo}");
+            req.timeout=offset==0?45:25;
+            yield return req.SendWebRequest();
+            DatosFC respuesta=null;
+            if(req.result==UnityWebRequest.Result.Success)
+                try{respuesta=JsonUtility.FromJson<DatosFC>(req.downloadHandler.text);}
+                catch(ArgumentException){}
+            if(respuesta?.data==null||respuesta.meta==null||respuesta.pagination==null||
+                respuesta.pagination.offset!=offset||(respuesta.pagination.truncated&&respuesta.data.Length==0)){
+                estado="API sin respuesta válida · se conservan los datos disponibles";
+                break;
+            }
+            if(respuesta.meta.data_mode!="real"){
+                estado="API en modo "+(respuesta.meta.data_mode=="sample"?"muestra":"sin datos")+" · se conservan las detecciones disponibles";
+                break;
+            }
+            if(offset==0&&respuesta.meta.period!=null)
+                periodo="&start_date="+UnityWebRequest.EscapeURL(respuesta.meta.period.start??"")+
+                    "&end_date="+UnityWebRequest.EscapeURL(respuesta.meta.period.end??"");
+            foreach(var d in respuesta.data)
+                if(d!=null&&!string.IsNullOrEmpty(d.id))registros[d.id]=d;
+            if(!respuesta.pagination.truncated){
+                enLinea=OrdenarFocos(registros.Values);
+                estado=$"API actualizada · {enLinea.Length:N0} detecciones en Ecuador";
+                if(!riesgo)Puntos(true);
+                break;
+            }
+            offset+=respuesta.data.Length;
+        }
+        consulta=false;
     }
+
+    static DeteccionFC[] OrdenarFocos(IEnumerable<DeteccionFC> datos)=>datos
+        .OrderByDescending(d=>d.acq_date,StringComparer.Ordinal)
+        .ThenByDescending(d=>d.acq_time_local,StringComparer.Ordinal).ToArray();
     void Orden(string cmd){
         if(cmd.StartsWith("MISION_")&&int.TryParse(cmd.Substring(7),out int ruta)){IniciarMision(ruta);return;}
         if(cmd.StartsWith("ZONA_")&&int.TryParse(cmd.Substring(5),out int zona)){Enfocar(zona);return;}
@@ -158,9 +212,8 @@ public partial class GuardiaFC:MonoBehaviour {
         case "ZOOM+":Zoom(1.25f);break;case "ZOOM-":Zoom(.8f);break;
         case "CENTRAR":RestablecerVista();break;case "CENITAL":RestablecerVista(89f);break;
         case "IZQUIERDA":azimut-=25;Transformar();break;case "GIRAR":azimut+=25;Transformar();break;case "INCLINAR":inclinacion=inclinacion>=75?15:inclinacion+15;Transformar();break;
-        case "ANTERIOR":pagina--;Puntos();break;case "SIGUIENTE":pagina++;Puntos();break;
         case "FOCO":EntrarDesdeFicha();break;case "CERRAR":CerrarFicha();break;case "NUEVO":Entrar(true);break;case "TERRENO":Entrar(false);break;case "ACTUALIZAR":if(!consulta)StartCoroutine(riesgo?ActualizarRiesgo():Actualizar());break;
-        default:sensor=cmd;pagina=0;Puntos();break;
+        default:sensor=cmd;Puntos();break;
         }
     }
     public void Entrar(bool nueva){

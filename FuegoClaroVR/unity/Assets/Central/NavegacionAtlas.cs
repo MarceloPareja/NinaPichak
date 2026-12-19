@@ -10,11 +10,13 @@ public partial class GuardiaFC
 
     void RestablecerVista(float angulo = 53f)
     {
+        int nivelAnterior=NivelAgrupacion;
         zoom = 1;
         azimut = 0;
         inclinacion = angulo;
         pan = Vector3.zero;
         Transformar();
+        if(!riesgo&&nivelAnterior!=NivelAgrupacion)Puntos(true);
     }
 
     void Transformar()
@@ -51,8 +53,10 @@ public partial class GuardiaFC
 
     void Zoom(float factor)
     {
+        int nivelAnterior=NivelAgrupacion;
         zoom = Mathf.Clamp(zoom * factor, .65f, 3.4f);
         Transformar();
+        if(!riesgo&&nivelAnterior!=NivelAgrupacion)Puntos(true);
     }
 }
 

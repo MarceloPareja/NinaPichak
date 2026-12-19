@@ -98,8 +98,7 @@ public partial class GuardiaFC
         BotonAtlasVR(controlesVR,"ZOOM-","Zoom −",new Vector3(.47f,-.30f,0),.426f,"223E4B");
         BotonAtlasVR(controlesVR,"TERRENO","Explorar la región",new Vector3(-.365f,-.47f,0),.65f,"285665");
         BotonAtlasVR(controlesVR,"ACTUALIZAR","Actualizar datos",new Vector3(.365f,-.47f,0),.65f,"223E4B");
-        BotonAtlasVR(controlesVR,"ANTERIOR","‹ Focos",new Vector3(-.365f,-.607f,0),.65f,"223E4B");
-        BotonAtlasVR(controlesVR,"SIGUIENTE","Focos ›",new Vector3(.365f,-.607f,0),.65f,"223E4B");
+        RotuloCentral(controlesVR,"Acerca el mapa para separar los grupos",new Vector3(0,-.607f,-.034f),.014f,Color.white);
         selectorMisionesVR=Nodo("Selector de misiones RV",consola);
         for(int i=1;i<=4;i++)
             BotonAtlasVR(selectorMisionesVR,"MISION_"+i,EtiquetaRegion(i)+"  ·  "+MisionGuiadaFC.Resumenes[i],
@@ -246,12 +245,8 @@ public partial class GuardiaFC
         }
         else
         {
-            Etiqueta("Detecciones · "+lista.Count,TallaCuerpoUI(15),Color.white,true);
-            GUILayout.BeginHorizontal();
-            if(BotonOperativo("Anterior"))Orden("ANTERIOR");
-            if(BotonOperativo("Siguiente"))Orden("SIGUIENTE");
-            GUILayout.EndHorizontal();
-            Etiqueta($"Página {pagina+1} de {Mathf.Max(1,Mathf.CeilToInt(lista.Count/(float)PorPagina))}",TallaLeyendaUI(13),TextoSuave);
+            Etiqueta($"Detecciones · {totalFocos:N0}",TallaCuerpoUI(15),Color.white,true);
+            Etiqueta($"{marcas.Count:N0} balizas · acerca el mapa para separar los grupos",TallaLeyendaUI(13),TextoSuave);
             GUILayout.Space(6);
             if(BotonOperativo(filtrosAtlas?"Ocultar filtros":"Filtrar por sensor",filtrosAtlas))filtrosAtlas=!filtrosAtlas;
             if(filtrosAtlas)

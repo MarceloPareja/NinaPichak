@@ -4,9 +4,11 @@ using System.Collections.Generic;
 
 [Serializable] public class ProvinciaFC { public string region; public float[] vertices; }
 [Serializable] public class TerritorioFC { public ProvinciaFC[] shapes; }
-[Serializable] public class DeteccionFC { public string id, province, sensor, region_id, acq_date, confidence_level, acq_time_local, frp; public float longitude, latitude; }
-[Serializable] public class DatosFC { public DeteccionFC[] data; public MetaFC meta; }
-[Serializable] public class MetaFC { public string data_mode; }
+[Serializable] public class DeteccionFC { public string id, province, sensor, region_id, acq_date, confidence_level, acq_time_local; public float longitude, latitude; }
+[Serializable] public class DatosFC { public DeteccionFC[] data; public MetaFC meta; public PaginacionFC pagination; }
+[Serializable] public class MetaFC { public string data_mode; public PeriodoFC period; }
+[Serializable] public class PeriodoFC { public string start,end; }
+[Serializable] public class PaginacionFC { public int offset; public bool truncated; }
 
 public class SalaFC : MonoBehaviour {
     public TextMesh lectura, fuente;

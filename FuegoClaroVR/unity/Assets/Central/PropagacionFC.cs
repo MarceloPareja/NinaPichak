@@ -8,6 +8,7 @@ sealed class PropagacionFC
     public const int Lado=51;
     public const float Paso=2*PaisajeFC.Radio/Lado;
     public const float Intervalo=.5f;
+    const float TransferenciaEntreSectores=1.08f;
     const int Total=Lado*Lado;
     readonly float[] reserva=new float[Total], capacidad=new float[Total], calor=new float[Total], aporte=new float[Total], altura=new float[Total], vigor=new float[Total];
     readonly float[] aportePrincipal=new float[Total];
@@ -153,7 +154,7 @@ sealed class PropagacionFC
                 float ventaja=Mathf.Clamp(1+empuje*.91f+pendiente*.66f,.24f,2.8f);
                 // La carga define cuánto dura la combustión. Una cubierta ligera también puede prender.
                 float receptividad=Mathf.Lerp(.48f,1,Mathf.Sqrt(Mathf.Clamp01(reserva[destino])));
-                float transferencia=energia*ventaja*receptividad*(1-agua[destino]*.94f)/distancia;
+                float transferencia=energia*ventaja*receptividad*(1-agua[destino]*.94f)/distancia*TransferenciaEntreSectores;
                 aporte[destino]+=transferencia;
                 aportePrincipal[destino]=Mathf.Max(aportePrincipal[destino],transferencia);
             }
